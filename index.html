@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Biker Obby</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="speed-lines"></div>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="hud-chip" id="hud-phase">Phase 1 · Proving Grounds</div>
+      <div class="hud-chip"><span class="hud-label">Time</span> <span id="hud-time">0:00.0</span></div>
+    </div>
+    <div class="hud-top-right">
+      <div class="hud-chip"><span class="hud-label">Checkpoint</span> <span id="hud-checkpoint">0/0</span></div>
+      <div class="hud-chip"><span class="hud-label">Wipeouts</span> <span id="hud-deaths">0</span></div>
+    </div>
+    <div class="speedo">
+      <svg viewBox="0 0 120 120" class="speedo-dial">
+        <circle class="speedo-track" cx="60" cy="60" r="50" />
+        <circle class="speedo-fill" id="speedo-fill" cx="60" cy="60" r="50" />
+      </svg>
+      <div class="speedo-readout">
+        <span id="hud-speed">0</span>
+        <small>km/h</small>
+      </div>
+    </div>
+    <div class="controls-hint">
+      <kbd>W</kbd><kbd>S</kbd> throttle / brake · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> jump · <kbd>R</kbd> respawn · <kbd>Esc</kbd> pause
+    </div>
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Start screen -->
+  <div id="menu-screen" class="overlay">
+    <div class="panel">
+      <h1>BIKER <span>OBBY</span></h1>
+      <p class="tagline">Throttle, hop and launch your way across a floating obstacle course.</p>
+      <button id="btn-start" class="btn btn-primary">Ride <small>(Enter)</small></button>
+      <div class="controls-grid">
+        <div><kbd>W</kbd> / <kbd>↑</kbd></div><div>Accelerate</div>
+        <div><kbd>S</kbd> / <kbd>↓</kbd></div><div>Brake / reverse</div>
+        <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></div><div>Steer (air-tilt when airborne)</div>
+        <div><kbd>Space</kbd></div><div>Bunny-hop</div>
+        <div><kbd>R</kbd></div><div>Respawn at checkpoint</div>
+        <div><kbd>Esc</kbd> / <kbd>P</kbd></div><div>Pause</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause screen -->
+  <div id="pause-screen" class="overlay hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <button id="btn-resume" class="btn btn-primary">Resume <small>(Esc)</small></button>
+      <button id="btn-restart" class="btn">Restart phase</button>
+    </div>
+  </div>
+
+  <!-- Phase complete modal -->
+  <div id="complete-screen" class="overlay hidden">
+    <div class="panel">
+      <h2>Phase Complete!</h2>
+      <p id="complete-phase-name" class="tagline"></p>
+      <div class="stats">
+        <div><span class="hud-label">Time</span><strong id="complete-time">0:00.0</strong></div>
+        <div><span class="hud-label">Wipeouts</span><strong id="complete-deaths">0</strong></div>
+      </div>
+      <button id="btn-next" class="btn btn-primary">Next phase</button>
+      <button id="btn-replay" class="btn">Replay <small>(Enter)</small></button>
+      <p id="complete-note" class="note"></p>
+    </div>
+  </div>
+
+  <!-- Game over modal -->
+  <div id="gameover-screen" class="overlay hidden">
+    <div class="panel">
+      <h2>Game Over</h2>
+      <p class="tagline">Out of lives for this phase.</p>
+      <button id="btn-retry" class="btn btn-primary">Try again <small>(Enter)</small></button>
+    </div>
+  </div>
+
+  <div id="load-error" class="overlay hidden">
+    <div class="panel">
+      <h2>Could not start</h2>
+      <p class="tagline">Three.js failed to load. Check your connection, then reload. If you opened the file directly, serve the folder over HTTP (for example <code>npx serve</code>).</p>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+  <script>
+    // If the module graph fails to load (offline CDN, file://), show a hint instead of a blank page.
+    window.addEventListener('error', (e) => {
+      if (e.target && e.target.tagName === 'SCRIPT') document.getElementById('load-error').classList.remove('hidden');
+    }, true);
+  </script>
+</body>
+</html>
