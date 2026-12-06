@@ -1,0 +1,238 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+import { InputManager } from './core/InputManager.js';
+import { GameState, STATES } from './core/GameState.js';
+import { CameraRig } from './core/CameraRig.js';
+import { AudioManager } from './core/AudioManager.js';
+import { Hud } from './core/Hud.js';
+import { Biker } from './entities/Biker.js';
+import { PhaseManager } from './world/PhaseManager.js';
+
+// ---------------------------------------------------------------------------
+// Renderer / scene setup
+// ---------------------------------------------------------------------------
+
+const container = document.getElementById('game-container');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.4, 0.92);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---------------------------------------------------------------------------
+// Systems
+// ---------------------------------------------------------------------------
+
+const input = new InputManager();
+const gameState = new GameState();
+const hud = new Hud();
+const audio = new AudioManager();
+const phases = new PhaseManager(scene);
+const biker = new Biker(scene);
+const cameraRig = new CameraRig(camera, { maxSpeed: biker.cfg.maxSpeed });
+
+const RESPAWN_DELAY = { hazard: 1.0, lava: 1.0, fall: 0.6 };
+let respawnTimer = -1;
+let airTime = 0;
+
+function startPhase(index) {
+  const phase = phases.load(index);
+  hud.setPhase(phase);
+  resetRun();
+}
+
+function resetRun() {
+  phases.restart();
+  const spawn = phases.spawn;
+  gameState.resetRun(spawn.position, spawn.heading);
+  respawn();
+}
+
+function respawn() {
+  const cp = gameState.activeCheckpoint;
+  biker.reset(cp.position, cp.heading);
+  input.reset();
+  cameraRig.snapTo(biker);
+  respawnTimer = -1;
+  airTime = 0;
+}
+
+function wipeout(cause) {
+  biker.crash(cause);
+  gameState.registerDeath(cause);
+  respawnTimer = RESPAWN_DELAY[cause] ?? 1.0;
+  if (cause !== 'fall') {
+    audio.crash();
+    cameraRig.addShake(0.8);
+  }
+  hud.toast(cause === 'fall' ? 'Fell off!' : cause === 'lava' ? 'Toasted!' : 'Wipeout!', 'danger', 900);
+}
+
+function play() {
+  audio.unlock();
+  if (gameState.is(STATES.MENU) || gameState.is(STATES.LEVEL_COMPLETE) || gameState.is(STATES.GAME_OVER)) {
+    if (!gameState.is(STATES.MENU)) resetRun();
+  }
+  gameState.setState(STATES.PLAYING);
+}
+
+// ---------------------------------------------------------------------------
+// UI wiring
+// ---------------------------------------------------------------------------
+
+gameState.on('change', ({ next }) => hud.showScreen(next));
+gameState.on('checkpoint', () => {
+  audio.checkpoint();
+  hud.toast('Checkpoint!', 'cool');
+});
+
+document.getElementById('btn-start').addEventListener('click', play);
+document.getElementById('btn-resume').addEventListener('click', () => gameState.setState(STATES.PLAYING));
+document.getElementById('btn-restart').addEventListener('click', () => {
+  resetRun();
+  gameState.setState(STATES.PLAYING);
+});
+document.getElementById('btn-replay').addEventListener('click', play);
+document.getElementById('btn-retry').addEventListener('click', play);
+document.getElementById('btn-next').addEventListener('click', () => {
+  if (!phases.hasNext()) return;
+  startPhase(phases.index + 1);
+  gameState.setState(STATES.PLAYING);
+});
+// Buttons shouldn't keep keyboard focus (Space would re-click them).
+for (const b of document.querySelectorAll('button')) b.addEventListener('mouseup', () => b.blur());
+
+function handleGlobalKeys() {
+  if (input.wasPressed('confirm')) {
+    if (gameState.is(STATES.MENU) || gameState.is(STATES.LEVEL_COMPLETE) || gameState.is(STATES.GAME_OVER)) play();
+  }
+  if (input.wasPressed('pause')) {
+    if (gameState.is(STATES.PLAYING)) gameState.setState(STATES.PAUSED);
+    else if (gameState.is(STATES.PAUSED)) gameState.setState(STATES.PLAYING);
+  }
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------------------------------------------------------------------------
+// Main loop
+// ---------------------------------------------------------------------------
+
+const clock = new THREE.Clock();
+
+function updatePlaying(dt) {
+  gameState.tick(dt);
+  phases.update(dt);
+  biker.update(dt, input, phases);
+
+  if (input.wasPressed('respawn')) {
+    if (!biker.crashed) gameState.registerDeath('reset');
+    respawn();
+    return;
+  }
+
+  // Audio / juice from biker events.
+  if (biker.justJumped) audio.jump();
+  if (!biker.isGrounded && !biker.crashed) airTime += dt;
+  if (biker.justLanded) {
+    audio.land(biker.landingImpact);
+    if (biker.landingImpact > 0.45) cameraRig.addShake(biker.landingImpact * 0.5);
+    if (airTime > 1.1) hud.toast(airTime > 1.6 ? 'Huge Air!' : 'Big Air!', 'cool', 900);
+    airTime = 0;
+  }
+
+  for (const ev of phases.checkInteractions(biker)) {
+    switch (ev.type) {
+      case 'fall':
+        wipeout('fall');
+        break;
+      case 'hazard':
+        wipeout(ev.obstacle.kind === 'lava' ? 'lava' : 'hazard');
+        break;
+      case 'checkpoint':
+        ev.obstacle.activate();
+        gameState.setCheckpoint(ev.obstacle.order, ev.obstacle.respawnPoint, ev.obstacle.heading);
+        break;
+      case 'boost':
+        if (biker.boostTimer <= 0.9) {
+          biker.applyBoost(ev.obstacle.boostSpeed);
+          audio.boost();
+          hud.toast('Boost!', 'cool', 700);
+        }
+        break;
+      case 'finish':
+        audio.finish();
+        hud.showComplete({
+          phase: phases.current,
+          time: gameState.runTime,
+          deaths: gameState.deaths,
+          hasNext: phases.hasNext(),
+        });
+        gameState.setState(STATES.LEVEL_COMPLETE);
+        break;
+    }
+  }
+
+  if (respawnTimer >= 0) {
+    respawnTimer -= dt;
+    if (respawnTimer < 0) respawn();
+  }
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  // Clamp so a background tab never causes physics tunnelling.
+  const dt = Math.min(clock.getDelta(), 0.05);
+  input.update(dt);
+  handleGlobalKeys();
+
+  if (gameState.is(STATES.PLAYING)) {
+    updatePlaying(dt);
+  } else if (gameState.is(STATES.MENU)) {
+    phases.update(dt); // keep the course alive behind the start screen
+  }
+
+  const speedRatio = cameraRig.update(dt, biker);
+  phases.biome?.followTarget(biker.position);
+  hud.update({
+    speed: biker.speed,
+    speedRatio: gameState.is(STATES.PLAYING) ? speedRatio : 0,
+    runTime: gameState.runTime,
+    deaths: gameState.deaths,
+    checkpoint: gameState.checkpointIndex,
+    checkpointTotal: phases.checkpointCount,
+    boosting: biker.boostTimer > 0,
+  });
+  audio.setEngine(speedRatio, input.throttle, gameState.is(STATES.PLAYING) && !biker.crashed);
+
+  composer.render(dt);
+  input.endFrame();
+}
+
+startPhase(0);
+hud.showScreen(gameState.state);
+frame();
+
+// Handy for debugging from the console.
+window.__game = { scene, biker, phases, gameState, input, cameraRig, startPhase, respawn };
