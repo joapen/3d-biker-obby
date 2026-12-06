@@ -39,6 +39,6 @@ js/phases/phase01_base.js  "Proving Grounds" starter course
 
 ## Extending
 
-- **New phase:** add `js/phases/phaseNN_name.js` exporting a data object (see `phase01_base.js`) and append it to `PHASES` in `js/world/PhaseManager.js`.
+- **New phase:** add `js/phases/phaseNN_name.js` exporting a data object (see `phase01_base.js`, including its `difficulty` label) and append it to `PHASES` in `js/world/PhaseManager.js`. The HUD shows the distance to the next checkpoint (then the finish) in kilometres automatically.
 - **New biome:** add an entry to `BIOMES` in `js/world/BiomeFactory.js` (palette, fog, lights, optional `decorate()`). `street`, `forest` and `desert` are already scaffolded.
 - **New obstacle:** add a builder to `BUILDERS` in `js/world/ObstacleFactory.js`, or call `registerObstacle(type, builder)`. Builders return the shared `{ mesh, collider, type, update() }` contract.

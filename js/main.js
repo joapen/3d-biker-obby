@@ -222,6 +222,7 @@ function frame() {
     deaths: gameState.deaths,
     checkpoint: gameState.checkpointIndex,
     checkpointTotal: phases.checkpointCount,
+    nextTarget: phases.nextTarget(biker.position, gameState.checkpointIndex),
     boosting: biker.boostTimer > 0,
   });
   audio.setEngine(speedRatio, input.throttle, gameState.is(STATES.PLAYING) && !biker.crashed);

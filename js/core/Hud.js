@@ -7,6 +7,15 @@ import { formatTime } from './GameState.js';
  */
 const ARC_LENGTH = 235.6; // must match .speedo-fill stroke-dasharray in styles.css
 
+/** Metres -> "0.125 km" (three decimals = metre precision). */
+export function formatKm(metres) {
+  return `${(Math.max(0, metres) / 1000).toFixed(3)} km`;
+}
+
+function difficultyLabel(difficulty) {
+  return difficulty ? difficulty.charAt(0).toUpperCase() + difficulty.slice(1) : '';
+}
+
 export class Hud {
   constructor() {
     const $ = (id) => document.getElementById(id);
@@ -15,6 +24,9 @@ export class Hud {
       phase: $('hud-phase'),
       time: $('hud-time'),
       checkpoint: $('hud-checkpoint'),
+      nextLabel: $('hud-next-label'),
+      nextDist: $('hud-next-dist'),
+      difficulty: $('hud-difficulty'),
       deaths: $('hud-deaths'),
       speed: $('hud-speed'),
       speedoFill: $('speedo-fill'),
@@ -43,6 +55,10 @@ export class Hud {
 
   setPhase(phase) {
     this.el.phase.textContent = `Phase ${phase.id} · ${phase.name}`;
+    const d = this.el.difficulty;
+    d.textContent = difficultyLabel(phase.difficulty);
+    d.className = `difficulty-badge ${phase.difficulty ?? ''}`;
+    d.classList.toggle('hidden', !phase.difficulty);
   }
 
   /** Only touches the DOM when a value actually changed. */
@@ -53,11 +69,16 @@ export class Hud {
     }
   }
 
-  update({ speed, speedRatio, runTime, deaths, checkpoint, checkpointTotal, boosting }) {
+  update({ speed, speedRatio, runTime, deaths, checkpoint, checkpointTotal, nextTarget, boosting }) {
     this._set('speed', this.el.speed, String(Math.round(Math.abs(speed) * 3.6)));
     this._set('time', this.el.time, formatTime(runTime));
     this._set('deaths', this.el.deaths, String(deaths));
     this._set('cp', this.el.checkpoint, `${checkpoint}/${checkpointTotal}`);
+    if (nextTarget) {
+      const label = nextTarget.kind === 'finish' ? 'Finish' : `Checkpoint ${nextTarget.order}`;
+      this._set('nextLabel', this.el.nextLabel, label);
+      this._set('nextDist', this.el.nextDist, formatKm(nextTarget.distance));
+    }
     const fill = Math.min(1, speedRatio);
     this.el.speedoFill.style.strokeDashoffset = String(ARC_LENGTH * (1 - fill));
     this.el.speedoFill.classList.toggle('boost', !!boosting);
@@ -73,7 +94,8 @@ export class Hud {
   }
 
   showComplete({ phase, time, deaths, hasNext }) {
-    this.el.completeName.textContent = `Phase ${phase.id} · ${phase.name}`;
+    const diff = phase.difficulty ? ` · ${difficultyLabel(phase.difficulty)}` : '';
+    this.el.completeName.textContent = `Phase ${phase.id} · ${phase.name}${diff}`;
     this.el.completeTime.textContent = formatTime(time);
     this.el.completeDeaths.textContent = String(deaths);
     this.el.btnNext.classList.toggle('hidden', !hasNext);
