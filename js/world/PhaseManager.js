@@ -26,6 +26,8 @@ export class PhaseManager {
     this.groundMeshes = [];
     this.solids = [];
     this.checkpointCount = 0;
+    this.checkpoints = [];
+    this.finishLine = null;
     this._finished = false;
   }
 
@@ -61,7 +63,9 @@ export class PhaseManager {
     }
     this.groundMeshes = this.obstacles.flatMap((o) => o.groundMeshes);
     this.solids = this.obstacles.filter((o) => o.type === 'solid');
-    this.checkpointCount = this.obstacles.filter((o) => o.type === 'checkpoint').length;
+    this.checkpoints = this.obstacles.filter((o) => o.type === 'checkpoint').sort((a, b) => a.order - b.order);
+    this.checkpointCount = this.checkpoints.length;
+    this.finishLine = this.obstacles.find((o) => o.type === 'finish') ?? null;
 
     this.biome.decorate(this.computeBounds());
     return data;
@@ -73,6 +77,8 @@ export class PhaseManager {
     this.obstacles = [];
     this.groundMeshes = [];
     this.solids = [];
+    this.checkpoints = [];
+    this.finishLine = null;
     if (this.root) this.scene.remove(this.root);
     this.root = null;
     if (this.biome) this.biome.dispose();
@@ -97,6 +103,21 @@ export class PhaseManager {
   get spawn() {
     const s = this.current.spawnPoint;
     return { position: { x: s.x, y: s.y, z: s.z }, heading: this.current.spawnHeading ?? 0 };
+  }
+
+  /**
+   * Where the rider should head next: the first checkpoint with an order above
+   * `reachedOrder`, or the finish once every checkpoint is reached.
+   * Distance is measured on the ground plane (x/z), in metres.
+   * @returns {{kind: 'checkpoint' | 'finish', order?: number, distance: number} | null}
+   */
+  nextTarget(position, reachedOrder) {
+    const cp = this.checkpoints.find((o) => o.order > reachedOrder);
+    const target = cp ?? this.finishLine;
+    if (!target) return null;
+    const c = target.collider.getCenter(new THREE.Vector3());
+    const distance = Math.hypot(c.x - position.x, c.z - position.z);
+    return cp ? { kind: 'checkpoint', order: cp.order, distance } : { kind: 'finish', distance };
   }
 
   update(dt) {
