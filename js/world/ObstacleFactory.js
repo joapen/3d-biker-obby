@@ -8,6 +8,7 @@ import * as THREE from 'three';
  *   {
  *     kind:     segment type ('platform', 'ramp', ...)
  *     type:     'solid' | 'hazard' | 'checkpoint' | 'finish' | 'boost'
+ *               (a hazard may be conditional, e.g. traffic_light is only deadly on red)
  *     mesh:     THREE.Object3D added to the scene
  *     collider: THREE.Box3 (refreshed every frame for moving obstacles)
  *     groundMeshes: meshes the biker's downward rays can land on
@@ -20,8 +21,12 @@ import * as THREE from 'three';
  *
  * Position conventions in segment data:
  *   - platform, lava, moving_platform: `pos` is the box centre.
- *   - ramp, spikes, sweeper, checkpoint, finish, boost: `pos` is the centre of
+ *   - ramp, spikes, sweeper, checkpoint, finish, boost, traffic_light: `pos` is the centre of
  *     the footprint, sitting on the surface (y = surface height).
+ *
+ * Builders receive (segment, materials, roadStyle). `roadStyle` comes from the
+ * active biome (BIOMES[key].road) and lets a landscape dress road slabs, e.g.
+ * sidewalks and one-way arrows for city streets, without touching phase data.
  *
  * Register new obstacle types by adding a builder to BUILDERS.
  */
@@ -64,27 +69,116 @@ function addGround(obstacle, mesh) {
   obstacle.groundMeshes.push(mesh);
 }
 
-/** Box with contrasting trim strips along its top side edges. */
-function buildSlab(obstacle, size, materials) {
+/**
+ * Box with contrasting trim strips along its top side edges.
+ * `style` (from the biome) can add raised sidewalks outside the road width and
+ * swap the dashed centre line for one-way arrows. The road itself keeps the
+ * segment's `size`, so phase data never changes width per biome.
+ */
+function buildSlab(obstacle, size, materials, style = null) {
   const [w, h, d] = size;
   const body = shadow(new THREE.Mesh(obstacle.own(new THREE.BoxGeometry(w, h, d)), materials.platform));
   obstacle.mesh.add(body);
   addGround(obstacle, body);
 
   const trimGeo = obstacle.own(new THREE.BoxGeometry(0.25, 0.12, d));
+  const edgeInset = style?.sidewalk ? 0.45 : 0.125;
   for (const side of [-1, 1]) {
     const trim = shadow(new THREE.Mesh(trimGeo, materials.trim), false, true);
-    trim.position.set(side * (w / 2 - 0.125), h / 2 + 0.06, 0);
+    trim.position.set(side * (w / 2 - edgeInset), h / 2 + (style?.sidewalk ? 0.005 : 0.06), 0);
+    if (style?.sidewalk) trim.scale.y = 0.15; // painted edge line, not a kerb
     obstacle.mesh.add(trim);
   }
-  // Dashed centre line for a sense of speed.
-  const dashGeo = obstacle.own(new THREE.BoxGeometry(0.18, 0.02, 1.2));
-  for (let z = -d / 2 + 1.5; z < d / 2 - 1; z += 3) {
-    const dash = new THREE.Mesh(dashGeo, materials.trim);
-    dash.position.set(0, h / 2 + 0.01, z);
-    obstacle.mesh.add(dash);
+
+  if (style?.centerLine === 'oneway') {
+    // One-way street: no centre line, white arrows pointing down the course (-Z).
+    const arrow = new THREE.Shape();
+    arrow.moveTo(0, 1.6);
+    arrow.lineTo(0.9, 0.5);
+    arrow.lineTo(0.3, 0.5);
+    arrow.lineTo(0.3, -1.4);
+    arrow.lineTo(-0.3, -1.4);
+    arrow.lineTo(-0.3, 0.5);
+    arrow.lineTo(-0.9, 0.5);
+    arrow.closePath();
+    const arrowGeo = obstacle.own(new THREE.ShapeGeometry(arrow));
+    for (let z = d / 2 - 6; z > -d / 2 + 3; z -= 16) {
+      const a = new THREE.Mesh(arrowGeo, materials.trim);
+      a.rotation.x = -Math.PI / 2;
+      a.position.set(0, h / 2 + 0.01, z);
+      obstacle.mesh.add(a);
+    }
+  } else {
+    // Dashed centre line for a sense of speed.
+    const dashGeo = obstacle.own(new THREE.BoxGeometry(0.18, 0.02, 1.2));
+    for (let z = -d / 2 + 1.5; z < d / 2 - 1; z += 3) {
+      const dash = new THREE.Mesh(dashGeo, materials.trim);
+      dash.position.set(0, h / 2 + 0.01, z);
+      obstacle.mesh.add(dash);
+    }
+  }
+
+  if (style?.sidewalk) {
+    // Raised pavement on both sides, outside the road width. It is rideable
+    // (kerb height is well under the biker's step-up) and counts as ground.
+    const sw = style.sidewalk;
+    const kerb = style.kerb ?? 0.18;
+    const walkMat = materials.sidewalk ?? materials.platform;
+    const walkGeo = obstacle.own(new THREE.BoxGeometry(sw, h + kerb, d));
+    const kerbGeo = obstacle.own(new THREE.BoxGeometry(0.22, h + kerb + 0.01, d));
+    const seamGeo = obstacle.own(new THREE.BoxGeometry(sw - 0.3, 0.015, 0.06));
+    for (const side of [-1, 1]) {
+      const walk = shadow(new THREE.Mesh(walkGeo, walkMat), false, true);
+      walk.position.set(side * (w / 2 + sw / 2), kerb / 2, 0);
+      obstacle.mesh.add(walk);
+      addGround(obstacle, walk);
+      const k = shadow(new THREE.Mesh(kerbGeo, materials.kerb ?? materials.trim), false, true);
+      k.position.set(side * (w / 2 + 0.11), kerb / 2, 0);
+      obstacle.mesh.add(k);
+      // Paving-slab seams.
+      for (let z = -d / 2 + 1.5; z < d / 2; z += 1.5) {
+        const seam = new THREE.Mesh(seamGeo, materials.metal);
+        seam.position.set(side * (w / 2 + sw / 2 + 0.1), h / 2 + kerb + 0.008, z);
+        obstacle.mesh.add(seam);
+      }
+    }
   }
   return body;
+}
+
+/**
+ * Canvas-texture sign (e.g. a street-name blade). Returns a mesh whose front
+ * and back faces show the text; both read correctly from their side.
+ */
+function buildSign(obstacle, text, { width = 4.2, height = 0.9, bg = '#0b6b3a', fg = '#ffffff', border = '#ffffff' } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = Math.round(512 * (height / width));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  let size = Math.floor(canvas.height * 0.62);
+  ctx.font = `800 ${size}px "Segoe UI", Helvetica, Arial, sans-serif`;
+  while (ctx.measureText(text).width > canvas.width - 50 && size > 10) {
+    size -= 2;
+    ctx.font = `800 ${size}px "Segoe UI", Helvetica, Arial, sans-serif`;
+  }
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + size * 0.04);
+  const tex = obstacle.own(new THREE.CanvasTexture(canvas));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const face = obstacle.own(new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25, roughness: 0.5 }));
+  const edge = obstacle.own(new THREE.MeshStandardMaterial({ color: bg, roughness: 0.5 }));
+  // BoxGeometry material order: +x, -x, +y, -y, +z, -z
+  const sign = new THREE.Mesh(obstacle.own(new THREE.BoxGeometry(width, height, 0.08)), [edge, edge, edge, edge, face, face]);
+  sign.castShadow = true;
+  return sign;
 }
 
 // ---------------------------------------------------------------------------
@@ -93,14 +187,17 @@ function buildSlab(obstacle, size, materials) {
 
 const BUILDERS = {
   /** 1. Static box / road segment. */
-  platform(seg, materials) {
+  platform(seg, materials, style) {
     const o = makeBase('platform', 'solid');
     o.blocksSides = true;
-    buildSlab(o, seg.size, materials);
+    buildSlab(o, seg.size, materials, style);
     o.mesh.position.set(...seg.pos);
     if (seg.rotationY) o.mesh.rotation.y = seg.rotationY;
     o.mesh.updateMatrixWorld(true);
-    o.collider.setFromObject(o.groundMeshes[0]);
+    // Road plus any sidewalks: the whole slab acts as one wall when hit from the side.
+    o.collider.makeEmpty();
+    for (const g of o.groundMeshes) o.collider.expandByObject(g);
+    o.roadWidth = seg.size[0];
     return o;
   },
 
@@ -122,7 +219,7 @@ const BUILDERS = {
     const geo = o.own(new THREE.BufferGeometry());
     geo.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
     geo.computeVertexNormals();
-    const body = shadow(new THREE.Mesh(geo, materials.trim));
+    const body = shadow(new THREE.Mesh(geo, materials.ramp ?? materials.trim));
     o.mesh.add(body);
     addGround(o, body);
 
@@ -327,10 +424,21 @@ const BUILDERS = {
     const pad = new THREE.Mesh(o.own(new THREE.BoxGeometry(width, 0.05, 2.5)), padMat);
     pad.position.y = 0.03;
     o.mesh.add(pad);
-    const flagGeo = o.own(new THREE.BoxGeometry(0.9, 0.5, 0.05));
-    const flag = new THREE.Mesh(flagGeo, mat);
-    flag.position.set(0, width / 2 + 0.6, 0);
-    o.mesh.add(flag);
+    // Either a spinning flag, or (with `sign: 'Name'`) a street-name sign on top of the arch.
+    let flag = null;
+    if (seg.sign) {
+      const post = shadow(new THREE.Mesh(o.own(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8)), materials.metal));
+      post.position.set(0, width / 2 + 0.35, 0);
+      o.mesh.add(post);
+      const sign = buildSign(o, seg.sign, seg.signStyle);
+      sign.position.set(0, width / 2 + 0.7 + (seg.signStyle?.height ?? 0.9) / 2, 0);
+      o.mesh.add(sign);
+      o.signText = seg.sign;
+    } else {
+      flag = new THREE.Mesh(o.own(new THREE.BoxGeometry(0.9, 0.5, 0.05)), mat);
+      flag.position.set(0, width / 2 + 0.6, 0);
+      o.mesh.add(flag);
+    }
 
     o.mesh.position.set(...seg.pos);
     o.mesh.updateMatrixWorld(true);
@@ -357,7 +465,7 @@ const BUILDERS = {
       }
     };
     o.update = (dt, t) => {
-      flag.rotation.y = t * 2;
+      if (flag) flag.rotation.y = t * 2;
       mat.emissiveIntensity = (o.activated ? 1.0 : 1.2) + Math.sin(t * 4) * 0.3;
     };
     return o;
@@ -428,6 +536,123 @@ const BUILDERS = {
     return o;
   },
 
+  /**
+   * Traffic light gantry over the road. Cycles green -> yellow -> red on a
+   * fixed timer (driven by the phase clock, so it restarts with the phase).
+   * On red a glowing barrier fills the stop line: touching it is a wipeout.
+   * Yellow flashes the barrier as a warning but is still safe.
+   *
+   * pos: centre of the stop line on the road surface.
+   * width: span to block (road + sidewalks), height: barrier height.
+   * cycle: [green, yellow, red] seconds. offset: seconds into the cycle at t=0.
+   */
+  traffic_light(seg, materials) {
+    const o = makeBase('traffic_light', 'hazard');
+    const width = seg.width ?? 10;
+    const height = seg.height ?? 4;
+    const [green, yellow, red] = seg.cycle ?? [3, 1, 2.5];
+    const period = green + yellow + red;
+    const offset = seg.offset ?? 0;
+    const poleH = height + 2;
+
+    const darkMat = o.own(new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.6, metalness: 0.4 }));
+    const housingMat = o.own(new THREE.MeshStandardMaterial({ color: 0x2b2a20, roughness: 0.5, metalness: 0.3 }));
+
+    // Poles just outside the blocked span, joined by a mast arm.
+    const poleGeo = o.own(new THREE.CylinderGeometry(0.16, 0.2, poleH, 10));
+    for (const side of [-1, 1]) {
+      const pole = shadow(new THREE.Mesh(poleGeo, darkMat));
+      pole.position.set(side * (width / 2 + 0.35), poleH / 2, 0);
+      o.mesh.add(pole);
+    }
+    const arm = shadow(new THREE.Mesh(o.own(new THREE.BoxGeometry(width + 0.9, 0.22, 0.22)), darkMat));
+    arm.position.y = poleH - 0.2;
+    o.mesh.add(arm);
+
+    // Signal heads hanging from the arm, facing the approaching rider (+Z).
+    const lensGeo = o.own(new THREE.CircleGeometry(0.2, 16));
+    const visorGeo = o.own(new THREE.CylinderGeometry(0.24, 0.24, 0.22, 12, 1, true, Math.PI / 2, Math.PI));
+    const lampDefs = [
+      { key: 'red', color: 0xff2a1a, y: 0.48 },
+      { key: 'yellow', color: 0xffb300, y: 0 },
+      { key: 'green', color: 0x22ff6a, y: -0.48 },
+    ];
+    const lamps = { red: [], yellow: [], green: [] };
+    const lampMats = {};
+    for (const def of lampDefs) {
+      lampMats[def.key] = o.own(new THREE.MeshStandardMaterial({ color: 0x222222, emissive: def.color, emissiveIntensity: 0 }));
+    }
+    const headXs = width > 9 ? [-width / 4, width / 4] : [0];
+    const headGeo = o.own(new THREE.BoxGeometry(0.6, 1.5, 0.45));
+    for (const hx of headXs) {
+      const head = new THREE.Group();
+      head.position.set(hx, poleH - 1.15, 0);
+      const box = shadow(new THREE.Mesh(headGeo, housingMat));
+      head.add(box);
+      for (const def of lampDefs) {
+        const lens = new THREE.Mesh(lensGeo, lampMats[def.key]);
+        lens.position.set(0, def.y, 0.231);
+        head.add(lens);
+        const visor = new THREE.Mesh(visorGeo, darkMat);
+        visor.rotation.x = Math.PI / 2;
+        visor.position.set(0, def.y + 0.02, 0.34);
+        head.add(visor);
+        lamps[def.key].push(lens);
+      }
+      o.mesh.add(head);
+    }
+
+    // Stop line painted across the road.
+    const stopLine = new THREE.Mesh(o.own(new THREE.BoxGeometry(width, 0.02, 0.5)), materials.trim);
+    stopLine.position.set(0, 0.012, 0.45);
+    o.mesh.add(stopLine);
+
+    // Barrier: translucent glowing curtain + horizontal beams.
+    const curtainMat = o.own(new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    const curtain = new THREE.Mesh(o.own(new THREE.PlaneGeometry(width, height)), curtainMat);
+    curtain.position.y = height / 2;
+    o.mesh.add(curtain);
+    const beamMat = o.own(new THREE.MeshStandardMaterial({ color: 0xff3020, emissive: 0xff2010, emissiveIntensity: 2.2, transparent: true, opacity: 1 }));
+    const beamGeo = o.own(new THREE.BoxGeometry(width, 0.07, 0.07));
+    const beams = [];
+    for (let y = 0.35; y < height; y += 0.6) {
+      const b = new THREE.Mesh(beamGeo, beamMat);
+      b.position.y = y;
+      o.mesh.add(b);
+      beams.push(b);
+    }
+
+    o.mesh.position.set(...seg.pos);
+    o.mesh.updateMatrixWorld(true);
+    const [px, py, pz] = seg.pos;
+    o.collider.set(new THREE.Vector3(px - width / 2, py - 0.5, pz - 0.35), new THREE.Vector3(px + width / 2, py + height, pz + 0.35));
+
+    o.light = 'green';
+    o.stateAt = (t) => {
+      const c = (((t + offset) % period) + period) % period;
+      if (c < green) return { light: 'green', left: green - c };
+      if (c < green + yellow) return { light: 'yellow', left: green + yellow - c };
+      return { light: 'red', left: period - c };
+    };
+    const apply = (t) => {
+      const { light } = o.stateAt(t);
+      o.light = light;
+      for (const key of Object.keys(lampMats)) lampMats[key].emissiveIntensity = key === light ? 3.2 : 0;
+      const blink = light === 'yellow' && Math.sin(t * 22) > 0;
+      const on = light === 'red';
+      for (const b of beams) b.visible = on || blink;
+      beamMat.opacity = on ? 1 : 0.35;
+      curtainMat.opacity = on ? 0.18 + Math.sin(t * 9) * 0.04 : 0;
+      curtain.visible = on;
+    };
+    apply(0);
+    o.update = (dt, t) => apply(t);
+    o.reset = () => apply(0);
+    /** Only deadly while red. */
+    o.hitTest = (box) => o.light === 'red' && o.collider.intersectsBox(box);
+    return o;
+  },
+
   /** Bonus: speed boost pad (uses the contract's 'boost' type). */
   boost(seg, materials) {
     const o = makeBase('boost', 'boost');
@@ -473,13 +698,13 @@ const BUILDERS = {
 
 export const OBSTACLE_TYPES = Object.keys(BUILDERS);
 
-export function createObstacle(segment, materials) {
+export function createObstacle(segment, materials, roadStyle = null) {
   const builder = BUILDERS[segment.type];
   if (!builder) {
     console.warn(`ObstacleFactory: unknown segment type "${segment.type}"`);
     return null;
   }
-  const obstacle = builder(segment, materials);
+  const obstacle = builder(segment, materials, roadStyle);
   obstacle.segment = segment;
   return obstacle;
 }

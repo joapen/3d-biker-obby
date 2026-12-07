@@ -10,7 +10,8 @@ import { CameraRig } from './core/CameraRig.js';
 import { AudioManager } from './core/AudioManager.js';
 import { Hud } from './core/Hud.js';
 import { Biker } from './entities/Biker.js';
-import { PhaseManager } from './world/PhaseManager.js';
+import { PhaseManager, PHASES } from './world/PhaseManager.js';
+import { BIOMES } from './world/BiomeFactory.js';
 
 // ---------------------------------------------------------------------------
 // Renderer / scene setup
@@ -54,6 +55,7 @@ let airTime = 0;
 function startPhase(index) {
   const phase = phases.load(index);
   hud.setPhase(phase);
+  hud.setSelectedWorld(index);
   resetRun();
 }
 
@@ -81,7 +83,8 @@ function wipeout(cause) {
     audio.crash();
     cameraRig.addShake(0.8);
   }
-  hud.toast(cause === 'fall' ? 'Fell off!' : cause === 'lava' ? 'Toasted!' : 'Wipeout!', 'danger', 900);
+  const msg = { fall: 'Fell off!', lava: 'Toasted!', red_light: 'Ran the red!' }[cause] ?? 'Wipeout!';
+  hud.toast(msg, 'danger', 900);
 }
 
 function play() {
@@ -103,6 +106,22 @@ gameState.on('checkpoint', () => {
 });
 
 document.getElementById('btn-start').addEventListener('click', play);
+
+// World picker on the start screen: one card per phase in PHASES. Picking a
+// world loads it behind the menu as a live preview; Ride starts it.
+hud.buildWorldPicker(
+  PHASES.map((p) => ({ name: p.name, difficulty: p.difficulty, biome: BIOMES[p.biome]?.name ?? p.biome })),
+  (index) => {
+    if (index !== phases.index) startPhase(index);
+  },
+);
+
+function toMenu() {
+  resetRun();
+  gameState.setState(STATES.MENU);
+}
+document.getElementById('btn-menu-pause').addEventListener('click', toMenu);
+document.getElementById('btn-menu-complete').addEventListener('click', toMenu);
 document.getElementById('btn-resume').addEventListener('click', () => gameState.setState(STATES.PLAYING));
 document.getElementById('btn-restart').addEventListener('click', () => {
   resetRun();
@@ -168,7 +187,7 @@ function updatePlaying(dt) {
         wipeout('fall');
         break;
       case 'hazard':
-        wipeout(ev.obstacle.kind === 'lava' ? 'lava' : 'hazard');
+        wipeout({ lava: 'lava', traffic_light: 'red_light' }[ev.obstacle.kind] ?? 'hazard');
         break;
       case 'checkpoint':
         ev.obstacle.activate();

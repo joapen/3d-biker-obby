@@ -43,6 +43,7 @@ export class Hud {
       completeDeaths: $('complete-deaths'),
       completeNote: $('complete-note'),
       btnNext: $('btn-next'),
+      worldPicker: $('world-picker'),
     };
     this._toastTimer = null;
     this._last = {};
@@ -59,6 +60,37 @@ export class Hud {
     d.textContent = difficultyLabel(phase.difficulty);
     d.className = `difficulty-badge ${phase.difficulty ?? ''}`;
     d.classList.toggle('hidden', !phase.difficulty);
+  }
+
+  /**
+   * Fill the start screen's world picker.
+   * @param {{name: string, difficulty?: string, biome: string}[]} worlds
+   * @param {(index: number) => void} onPick
+   */
+  buildWorldPicker(worlds, onPick) {
+    const root = this.el.worldPicker;
+    root.textContent = '';
+    worlds.forEach((w, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'world-card';
+      b.dataset.index = String(i);
+      const title = document.createElement('strong');
+      title.textContent = w.name;
+      const badge = document.createElement('span');
+      badge.className = `difficulty-badge ${w.difficulty ?? ''}`;
+      badge.textContent = difficultyLabel(w.difficulty);
+      const sub = document.createElement('small');
+      sub.textContent = `Phase ${i + 1} · ${w.biome}`;
+      b.append(title, badge, sub);
+      b.addEventListener('click', () => onPick(i));
+      b.addEventListener('mouseup', () => b.blur());
+      root.append(b);
+    });
+  }
+
+  setSelectedWorld(index) {
+    for (const b of this.el.worldPicker.children) b.classList.toggle('selected', Number(b.dataset.index) === index);
   }
 
   /** Only touches the DOM when a value actually changed. */

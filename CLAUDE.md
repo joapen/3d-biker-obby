@@ -37,7 +37,8 @@ Keep the codebase strictly modular so future prompts can add new phases and biom
     │   ├── ObstacleFactory.js # Modular builders for platforms, ramps, lava, spikes, moving platforms, spinners
     │   └── PhaseManager.js # Loads/unloads level JSON/data blueprints, tracks checkpoints & finish line
     └── phases/
-        └── phase01_base.js # First playable test course utilizing all base mechanics & obstacles
+        ├── phase01_base.js # First playable test course utilizing all base mechanics & obstacles
+        └── phase02_philadelphia.js # Medium one-way street course: 'philadelphia' biome + traffic lights
 ```
 
 ---
@@ -90,6 +91,9 @@ Every obstacle must implement a standard interface so `PhaseManager` can update 
 6. **`sweeper`**: Rotating hazard bar (`type: 'hazard'`) that forces the player to time their acceleration or jump over it.
 7. **`checkpoint`**: Glowing arch/pad that updates `GameState.activeCheckpoint` when crossed.
 8. **`finish`**: Checkered/glowing goal gate that triggers `LEVEL_COMPLETE`.
+9. **`traffic_light`**: Gantry that cycles green/yellow/red (`cycle: [g, y, r]`, `offset`). `type: 'hazard'` but only deadly on red, via `hitTest()`: a glowing barrier fills the stop line.
+
+Checkpoints accept an optional `sign: 'South St.'` to mount a street-name sign on top of the arch.
 
 ### C. Phase Data Schema (`phases/phase01_base.js`)
 Levels must be declarative data structures so new phases can be authored rapidly:

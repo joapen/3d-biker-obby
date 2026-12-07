@@ -34,11 +34,21 @@ js/main.js               renderer, bloom, main loop, wiring
 js/core/                 InputManager, GameState, CameraRig, AudioManager, Hud
 js/entities/Biker.js     bike + rider model and arcade physics
 js/world/                BiomeFactory, ObstacleFactory, PhaseManager
-js/phases/phase01_base.js  "Proving Grounds" starter course
+js/phases/phase01_base.js  "Proving Grounds" starter course (easy)
+js/phases/phase02_philadelphia.js  "Philadelphia" one-way street course (medium)
 ```
+
+## Worlds
+
+Pick a world on the start screen (or press *Next phase* after finishing one). *Change world* in the pause and phase-complete menus returns to the picker.
+
+- **Proving Grounds** (easy): clean test track that teaches every mechanic.
+- **Philadelphia** (medium): a one-way street between red-brick rowhouses, with sidewalks, spikes, sweepers and traffic lights. Checkpoints carry South St., Broad St. and Latona St. street signs.
+
+**Traffic light** (`traffic_light`): cycles green, yellow, red on a timer. On red a glowing barrier fills the stop line and touching it is a wipeout; yellow flashes the barrier as a warning but is still safe.
 
 ## Extending
 
 - **New phase:** add `js/phases/phaseNN_name.js` exporting a data object (see `phase01_base.js`, including its `difficulty` label) and append it to `PHASES` in `js/world/PhaseManager.js`. The HUD shows the distance to the next checkpoint (then the finish) in kilometres automatically.
-- **New biome:** add an entry to `BIOMES` in `js/world/BiomeFactory.js` (palette, fog, lights, optional `decorate()`). `street`, `forest` and `desert` are already scaffolded.
+- **New biome:** add an entry to `BIOMES` in `js/world/BiomeFactory.js` (palette, fog, lights, optional `decorate()`, optional `road` style for sidewalks and lane markings). `philadelphia` is fully built; `street`, `forest` and `desert` are scaffolded.
 - **New obstacle:** add a builder to `BUILDERS` in `js/world/ObstacleFactory.js`, or call `registerObstacle(type, builder)`. Builders return the shared `{ mesh, collider, type, update() }` contract.
