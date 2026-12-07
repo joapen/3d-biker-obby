@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { applyBiome } from './BiomeFactory.js';
 import { createObstacle } from './ObstacleFactory.js';
 import { phase01 } from '../phases/phase01_base.js';
+import { phase02 } from '../phases/phase02_philadelphia.js';
 
 /**
  * PhaseManager
@@ -12,7 +13,7 @@ import { phase01 } from '../phases/phase01_base.js';
  * To add a phase: create js/phases/phaseNN_xxx.js exporting the data object
  * and append it to PHASES below.
  */
-export const PHASES = [phase01];
+export const PHASES = [phase01, phase02];
 
 export class PhaseManager {
   constructor(scene) {
@@ -56,7 +57,7 @@ export class PhaseManager {
     this.biome = applyBiome(this.scene, data.biome);
 
     for (const seg of data.segments) {
-      const o = createObstacle(seg, this.biome.materials);
+      const o = createObstacle(seg, this.biome.materials, this.biome.def.road ?? null);
       if (!o) continue;
       this.root.add(o.mesh);
       this.obstacles.push(o);
@@ -67,7 +68,7 @@ export class PhaseManager {
     this.checkpointCount = this.checkpoints.length;
     this.finishLine = this.obstacles.find((o) => o.type === 'finish') ?? null;
 
-    this.biome.decorate(this.computeBounds());
+    this.biome.decorate(this.computeBounds(), this.obstacles);
     return data;
   }
 

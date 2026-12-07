@@ -260,6 +260,35 @@ kbd {
 .stats div { display: flex; flex-direction: column; gap: 4px; }
 .stats strong { font-size: 30px; font-variant-numeric: tabular-nums; }
 
+/* ---------- World picker ---------- */
+.picker-label { display: block; margin: 0 0 8px; }
+.world-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.world-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.08s;
+}
+.world-card:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+.world-card strong { font-size: 17px; font-weight: 800; }
+.world-card small { color: var(--muted); font-size: 12px; }
+.world-card .difficulty-badge { margin-left: 0; }
+.world-card.selected { border-color: var(--accent); background: rgba(255, 204, 0, 0.12); }
+
 @media (max-width: 640px) {
   .controls-hint { display: none; }
   .panel { padding: 24px; min-width: 0; margin: 12px; }

@@ -50,6 +50,8 @@
     <div class="panel">
       <h1>BIKER <span>OBBY</span></h1>
       <p class="tagline">Throttle, hop and launch your way across a floating obstacle course.</p>
+      <div class="hud-label picker-label">Choose a world</div>
+      <div id="world-picker" class="world-picker"></div>
       <button id="btn-start" class="btn btn-primary">Ride <small>(Enter)</small></button>
       <div class="controls-grid">
         <div><kbd>W</kbd> / <kbd>↑</kbd></div><div>Accelerate</div>
@@ -68,6 +70,7 @@
       <h2>Paused</h2>
       <button id="btn-resume" class="btn btn-primary">Resume <small>(Esc)</small></button>
       <button id="btn-restart" class="btn">Restart phase</button>
+      <button id="btn-menu-pause" class="btn">Change world</button>
     </div>
   </div>
 
@@ -82,6 +85,7 @@
       </div>
       <button id="btn-next" class="btn btn-primary">Next phase</button>
       <button id="btn-replay" class="btn">Replay <small>(Enter)</small></button>
+      <button id="btn-menu-complete" class="btn">Change world</button>
       <p id="complete-note" class="note"></p>
     </div>
   </div>

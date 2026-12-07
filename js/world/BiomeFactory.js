@@ -7,8 +7,14 @@ import * as THREE from 'three';
  * course. Phases pick a biome by key; adding a new landscape means adding one
  * entry to BIOMES below — no engine changes needed.
  *
+ * Optional biome keys:
+ *   road: style passed to ObstacleFactory for road slabs, e.g.
+ *         { sidewalk: 2.5, centerLine: 'oneway' } (see buildSlab there).
+ *   decorate(group, bounds, materials, obstacles): returns geometries/materials
+ *         it created so they can be disposed with the biome.
+ *
  * applyBiome(scene, key) returns a handle:
- *   { key, def, materials, group, decorate(bounds), dispose() }
+ *   { key, def, materials, group, decorate(bounds, obstacles), dispose() }
  */
 
 /** Small deterministic RNG so scenery is identical on every load. */
@@ -29,6 +35,57 @@ function scatterPoint(rand, bounds, minClear, spread) {
   const x = bounds.center.x + side * (bounds.halfWidth + minClear + rand() * spread);
   const z = bounds.min.z - 20 + rand() * (bounds.max.z - bounds.min.z + 40);
   return { x, z };
+}
+
+/** Black-and-white "ONE WAY" sign texture; the arrow points right or left. */
+function oneWayTexture(pointRight) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 80;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, 256, 80);
+  if (!pointRight) {
+    ctx.translate(256, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.moveTo(12, 26);
+  ctx.lineTo(186, 26);
+  ctx.lineTo(186, 8);
+  ctx.lineTo(246, 40);
+  ctx.lineTo(186, 72);
+  ctx.lineTo(186, 54);
+  ctx.lineTo(12, 54);
+  ctx.closePath();
+  ctx.fill();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#111';
+  ctx.font = '900 22px Helvetica, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ONE WAY', pointRight ? 100 : 156, 41);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * "ONE WAY" sign mounted flat against a facade, arrow pointing down the
+ * course (-Z) on both faces. On a BoxGeometry the +x face's u axis runs toward
+ * -Z and the -x face's toward +Z, hence the two textures.
+ */
+function makeOneWaySign(owned) {
+  const texPos = oneWayTexture(true);
+  const texNeg = oneWayTexture(false);
+  const facePos = new THREE.MeshStandardMaterial({ map: texPos, roughness: 0.5 });
+  const faceNeg = new THREE.MeshStandardMaterial({ map: texNeg, roughness: 0.5 });
+  const edge = new THREE.MeshStandardMaterial({ color: 0x111111 });
+  const geo = new THREE.BoxGeometry(0.05, 0.42, 1.35);
+  owned.push(texPos, texNeg, facePos, faceNeg, edge, geo);
+  // BoxGeometry material order: +x, -x, +y, -y, +z, -z
+  return new THREE.Mesh(geo, [facePos, faceNeg, edge, edge, edge, edge]);
 }
 
 // ---------------------------------------------------------------------------
@@ -80,6 +137,163 @@ export const BIOMES = {
         group.add(m);
       }
       return [box];
+    },
+  },
+
+  /**
+   * Philadelphia: a one-way street through blocks of red-brick rowhouses with
+   * white marble steps, sidewalks on both sides and warm evening light.
+   * Each road platform is a city block; gaps between blocks are cross streets.
+   */
+  philadelphia: {
+    name: 'Philadelphia',
+    sky: 0xf1c7a2,
+    fog: { color: 0xe7b892, density: 0.0105 },
+    sun: { color: 0xffd6a0, intensity: 2.3, position: [38, 66, 22] },
+    hemi: { sky: 0xffe3c8, ground: 0x4a3328, intensity: 1.05 },
+    road: { sidewalk: 2.5, kerb: 0.18, centerLine: 'oneway' },
+    palette: {
+      platform: { color: 0x3c3e44, roughness: 0.95 }, // asphalt
+      trim: { color: 0xf3f0e6, roughness: 0.6 }, // road paint
+      hazard: { color: 0xff3d00, emissive: 0xff2200, emissiveIntensity: 1.6, roughness: 0.5 },
+      prop: { color: 0x9e3d2b, roughness: 0.9 }, // brick
+      accent: { color: 0xffc94a, emissive: 0xffa400, emissiveIntensity: 1.2, roughness: 0.3 },
+      boost: { color: 0x00ffa2, emissive: 0x00ff88, emissiveIntensity: 1.4, roughness: 0.3 },
+      metal: { color: 0x1f2125, roughness: 0.45, metalness: 0.6 }, // black iron
+      sidewalk: { color: 0xb8b2a6, roughness: 0.92 },
+      kerb: { color: 0x8e8981, roughness: 0.85 },
+      brickDark: { color: 0x7d2c20, roughness: 0.92 },
+      brickLight: { color: 0xb4583c, roughness: 0.9 },
+      stone: { color: 0xede7db, roughness: 0.55 }, // marble steps, lintels
+      glass: { color: 0x1c2531, roughness: 0.15, metalness: 0.5 },
+      windowLit: { color: 0xffe0a0, emissive: 0xffb84d, emissiveIntensity: 0.9, roughness: 0.4 },
+      cornice: { color: 0x2d2926, roughness: 0.7 },
+      door: { color: 0xffffff, roughness: 0.55 },
+      lantern: { color: 0xfff1c4, emissive: 0xffc861, emissiveIntensity: 2.2, roughness: 0.3 },
+      street: { color: 0x2b2a2c, roughness: 1.0 },
+      ramp: { color: 0xc27a3a, roughness: 0.85 }, // plywood construction ramp
+    },
+    decorate(group, bounds, materials, obstacles = []) {
+      const rand = seededRandom(1682); // the year Philadelphia was founded
+      const box = new THREE.BoxGeometry(1, 1, 1);
+      const owned = [box];
+      const dummy = new THREE.Object3D();
+      const bricks = [materials.prop, materials.brickDark, materials.brickLight];
+      const doorColors = [0x1f3b6e, 0x14532d, 0x111111, 0x7a1f1f, 0x2b4c5c, 0x5b3a1e].map((c) => new THREE.Color(c));
+
+      // Collected transforms for instanced details (one draw call each).
+      const parts = { glass: [], windowLit: [], stone: [], cornice: [], door: [], lantern: [], metal: [] };
+      const doorTints = [];
+      const push = (key, x, y, z, sx, sy, sz) => {
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        parts[key].push(dummy.matrix.clone());
+      };
+
+      const blocks = obstacles.filter((o) => o.kind === 'platform');
+      const FLOOR = 3.1;
+      const DEPTH = 12;
+      const BASE = -42;
+
+      for (const block of blocks) {
+        const c = block.collider;
+        const street = c.max.y; // sidewalk height
+        for (const side of [-1, 1]) {
+          const face = side < 0 ? c.min.x : c.max.x; // facade line = outer edge of the sidewalk
+          const inward = -side; // facade normal points back toward the road
+          let z = c.max.z;
+          let first = true;
+          while (z > c.min.z + 1) {
+            const w = Math.min(4.8 + rand() * 2.6, z - c.min.z);
+            const floors = 3 + (rand() < 0.4 ? 1 : 0);
+            const h = floors * FLOOR + 1.2;
+            const cz = z - w / 2;
+            const mat = bricks[Math.floor(rand() * bricks.length)];
+
+            const body = new THREE.Mesh(box, mat);
+            body.scale.set(DEPTH, h - BASE + street, w - 0.04);
+            body.position.set(face + side * DEPTH / 2, (BASE + street + h) / 2, cz);
+            body.castShadow = true;
+            body.receiveShadow = true;
+            group.add(body);
+
+            const fx = face + inward * 0.02; // just proud of the brick
+            // Cornice along the roofline.
+            push('cornice', fx + inward * 0.25, street + h - 0.25, cz, 0.55, 0.5, w);
+            // Upper floors: 2-3 windows each with a white lintel and sill.
+            const cols = w > 6 ? 3 : 2;
+            for (let f = 1; f < floors; f++) {
+              const wy = street + f * FLOOR + 1.5;
+              for (let k = 0; k < cols; k++) {
+                const wz = cz - w / 2 + (k + 0.5) * (w / cols);
+                push(rand() < 0.22 ? 'windowLit' : 'glass', fx, wy, wz, 0.1, 1.6, 1.0);
+                push('stone', fx + inward * 0.05, wy + 0.92, wz, 0.18, 0.2, 1.25);
+                push('stone', fx + inward * 0.06, wy - 0.86, wz, 0.2, 0.1, 1.15);
+              }
+            }
+            // Ground floor: door with marble steps, plus a window.
+            const doorZ = cz + (w / 2 - 1.1) * (rand() < 0.5 ? 1 : -1);
+            push('door', fx, street + 1.35, doorZ, 0.1, 2.3, 1.0);
+            doorTints.push(doorColors[Math.floor(rand() * doorColors.length)]);
+            push('stone', fx + inward * 0.06, street + 2.62, doorZ, 0.22, 0.22, 1.35);
+            for (let st = 0; st < 3; st++) {
+              const depth = 0.75 - st * 0.22;
+              push('stone', face + inward * depth / 2, street + 0.1 + st * 0.18, doorZ, depth, 0.2, 1.4);
+            }
+            const winZ = doorZ > cz ? cz - w / 4 + 0.2 : cz + w / 4 - 0.2;
+            push(rand() < 0.3 ? 'windowLit' : 'glass', fx, street + 1.6, winZ, 0.1, 1.5, 1.2);
+            push('stone', fx + inward * 0.05, street + 2.45, winZ, 0.18, 0.2, 1.45);
+
+            // Wall lantern beside every other door.
+            if (rand() < 0.5) {
+              const lz = doorZ + (doorZ > cz ? -0.9 : 0.9);
+              push('metal', fx + inward * 0.15, street + 2.4, lz, 0.3, 0.08, 0.08);
+              push('lantern', fx + inward * 0.3, street + 2.2, lz, 0.28, 0.42, 0.28);
+            }
+
+            // "ONE WAY" blade sign at the start of each block.
+            if (first) {
+              const sign = makeOneWaySign(owned);
+              sign.position.set(face + inward * 0.75, street + 3.4, z - 0.6);
+              group.add(sign);
+              first = false;
+            }
+            z -= w;
+          }
+        }
+      }
+
+      for (const [key, mats] of Object.entries(parts)) {
+        if (!mats.length) continue;
+        const inst = new THREE.InstancedMesh(box, materials[key], mats.length);
+        mats.forEach((m, i) => inst.setMatrixAt(i, m));
+        if (key === 'door') doorTints.forEach((col, i) => inst.setColorAt(i, col));
+        inst.instanceMatrix.needsUpdate = true;
+        inst.castShadow = key === 'stone' || key === 'cornice';
+        inst.receiveShadow = true;
+        group.add(inst);
+      }
+
+      // The cross street far below, so gaps read as a drop into the city.
+      const ground = new THREE.Mesh(box, materials.street);
+      ground.scale.set(400, 1, bounds.max.z - bounds.min.z + 200);
+      ground.position.set(bounds.center.x, BASE - 0.5, bounds.center.z);
+      ground.receiveShadow = true;
+      group.add(ground);
+
+      // Skyline beyond the rowhouses.
+      for (let i = 0; i < 26; i++) {
+        const p = scatterPoint(rand, bounds, 30, 90);
+        const h = 25 + rand() * 70;
+        const wd = 10 + rand() * 14;
+        const t = new THREE.Mesh(box, rand() < 0.5 ? materials.kerb : materials.brickDark);
+        t.scale.set(wd, h, wd);
+        t.position.set(p.x, BASE + h / 2, p.z);
+        group.add(t);
+      }
+      return owned;
     },
   },
 
@@ -257,8 +471,8 @@ export function applyBiome(scene, biomeKey = 'default') {
     sun,
     sunOffset: new THREE.Vector3(...def.sun.position),
     /** Scatter scenery around the course bounds. */
-    decorate(bounds) {
-      if (def.decorate) ownedGeometries.push(...(def.decorate(group, bounds, materials) ?? []));
+    decorate(bounds, obstacles = []) {
+      if (def.decorate) ownedGeometries.push(...(def.decorate(group, bounds, materials, obstacles) ?? []));
     },
     /** Keep the shadow camera centred on the player so shadows stay crisp. */
     followTarget(position) {
@@ -272,6 +486,7 @@ export function applyBiome(scene, biomeKey = 'default') {
           o.geometry.dispose();
           o.material.dispose();
         }
+        if (o.isInstancedMesh) o.dispose();
       });
       for (const g of ownedGeometries) g.dispose();
       for (const m of Object.values(materials)) m.dispose();
