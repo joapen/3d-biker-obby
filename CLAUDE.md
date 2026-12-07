@@ -101,7 +101,8 @@ Levels must be declarative data structures so new phases can be authored rapidly
 export const phase01 = {
   id: 1,
   name: "Proving Grounds",
-  difficulty: "easy",          // 'easy' | 'medium' | 'hard', shown as a HUD badge
+  difficulty: "easy",          // 'easy' | 'medium' | 'hard', shown as a HUD badge; score multiplier 1.0 / 1.5 / 2.0
+  parTime: 36,                 // seconds (a good run + ~20%); 2 points per second under par, max 100
   biome: "default",
   spawnPoint: { x: 0, y: 2, z: 0 },
   fallThresholdY: -15,
