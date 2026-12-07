@@ -53,6 +53,7 @@
       <div class="hud-label picker-label">Choose a world</div>
       <div id="world-picker" class="world-picker"></div>
       <button id="btn-start" class="btn btn-primary">Ride <small>(Enter)</small></button>
+      <button id="btn-leaderboard-menu" class="btn">Leaderboard</button>
       <div class="controls-grid">
         <div><kbd>W</kbd> / <kbd>↑</kbd></div><div>Accelerate</div>
         <div><kbd>S</kbd> / <kbd>↓</kbd></div><div>Brake / reverse</div>
@@ -82,10 +83,21 @@
       <div class="stats">
         <div><span class="hud-label">Time</span><strong id="complete-time">0:00.0</strong></div>
         <div><span class="hud-label">Wipeouts</span><strong id="complete-deaths">0</strong></div>
+        <div><span class="hud-label">Score</span><strong id="complete-score" class="score-value">0</strong></div>
       </div>
+      <table class="score-breakdown" id="score-breakdown"></table>
+      <form id="name-form" class="name-form hidden" autocomplete="off">
+        <label for="name-input" class="hud-label" id="name-form-label">Enter your name to save this score</label>
+        <div class="name-row">
+          <input id="name-input" type="text" maxlength="16" placeholder="Rider name" spellcheck="false" />
+          <button type="submit" class="btn btn-small">Save</button>
+        </div>
+      </form>
+      <p id="score-saved" class="score-saved hidden"></p>
       <button id="btn-next" class="btn btn-primary">Next phase</button>
       <button id="btn-replay" class="btn">Replay <small>(Enter)</small></button>
       <button id="btn-menu-complete" class="btn">Change world</button>
+      <button id="btn-leaderboard-complete" class="btn">Leaderboard</button>
       <p id="complete-note" class="note"></p>
     </div>
   </div>
@@ -96,6 +108,25 @@
       <h2>Game Over</h2>
       <p class="tagline">Out of lives for this phase.</p>
       <button id="btn-retry" class="btn btn-primary">Try again <small>(Enter)</small></button>
+    </div>
+  </div>
+
+  <!-- Leaderboard (opens on top of the menu or the phase-complete screen) -->
+  <div id="leaderboard-screen" class="overlay overlay-top hidden">
+    <div class="panel panel-wide">
+      <h2>Leaderboard</h2>
+      <p class="tagline">Total = your best score on each world, added up. Saved in this browser.</p>
+      <table class="leaderboard-table" id="leaderboard-table"></table>
+      <p id="leaderboard-empty" class="note hidden">No scores yet. Finish a world to get on the board.</p>
+      <p class="note" id="leaderboard-player"></p>
+      <button id="btn-change-name" class="btn">Change name</button>
+      <form id="rename-form" class="name-form hidden" autocomplete="off">
+        <div class="name-row">
+          <input id="rename-input" type="text" maxlength="16" placeholder="Rider name" spellcheck="false" />
+          <button type="submit" class="btn btn-small">Save</button>
+        </div>
+      </form>
+      <button id="btn-leaderboard-close" class="btn btn-primary">Close <small>(Esc)</small></button>
     </div>
   </div>
 

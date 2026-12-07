@@ -9,6 +9,8 @@ import { GameState, STATES } from './core/GameState.js';
 import { CameraRig } from './core/CameraRig.js';
 import { AudioManager } from './core/AudioManager.js';
 import { Hud } from './core/Hud.js';
+import { Leaderboard } from './core/Leaderboard.js';
+import { ScoreScreen } from './core/ScoreScreen.js';
 import { Biker } from './entities/Biker.js';
 import { PhaseManager, PHASES } from './world/PhaseManager.js';
 import { BIOMES } from './world/BiomeFactory.js';
@@ -47,6 +49,8 @@ const audio = new AudioManager();
 const phases = new PhaseManager(scene);
 const biker = new Biker(scene);
 const cameraRig = new CameraRig(camera, { maxSpeed: biker.cfg.maxSpeed });
+const leaderboard = new Leaderboard();
+const scoreScreen = new ScoreScreen(leaderboard, PHASES, { keysHeld: () => input.held.size > 0 });
 
 const RESPAWN_DELAY = { hazard: 1.0, lava: 1.0, fall: 0.6 };
 let respawnTimer = -1;
@@ -128,6 +132,8 @@ document.getElementById('btn-restart').addEventListener('click', () => {
   gameState.setState(STATES.PLAYING);
 });
 document.getElementById('btn-replay').addEventListener('click', play);
+document.getElementById('btn-leaderboard-menu').addEventListener('click', () => scoreScreen.openLeaderboard());
+document.getElementById('btn-leaderboard-complete').addEventListener('click', () => scoreScreen.openLeaderboard());
 document.getElementById('btn-retry').addEventListener('click', play);
 document.getElementById('btn-next').addEventListener('click', () => {
   if (!phases.hasNext()) return;
@@ -138,6 +144,10 @@ document.getElementById('btn-next').addEventListener('click', () => {
 for (const b of document.querySelectorAll('button')) b.addEventListener('mouseup', () => b.blur());
 
 function handleGlobalKeys() {
+  if (scoreScreen.isLeaderboardOpen) {
+    if (input.wasPressed('pause')) scoreScreen.closeLeaderboard();
+    return;
+  }
   if (input.wasPressed('confirm')) {
     if (gameState.is(STATES.MENU) || gameState.is(STATES.LEVEL_COMPLETE) || gameState.is(STATES.GAME_OVER)) play();
   }
@@ -202,6 +212,7 @@ function updatePlaying(dt) {
         break;
       case 'finish':
         audio.finish();
+        scoreScreen.showResult({ phase: phases.current, time: gameState.runTime, deaths: gameState.deaths });
         hud.showComplete({
           phase: phases.current,
           time: gameState.runTime,
@@ -255,4 +266,4 @@ hud.showScreen(gameState.state);
 frame();
 
 // Handy for debugging from the console.
-window.__game = { scene, biker, phases, gameState, input, cameraRig, startPhase, respawn };
+window.__game = { scene, leaderboard, scoreScreen, biker, phases, gameState, input, cameraRig, startPhase, respawn };

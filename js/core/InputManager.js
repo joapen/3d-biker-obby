@@ -19,6 +19,8 @@ const KEY_BINDINGS = {
 // Keys whose default browser behaviour (scrolling) should be suppressed.
 const PREVENT_DEFAULT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
+const isTextField = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+
 export const JUMP_BUFFER_TIME = 0.15; // seconds
 
 export class InputManager {
@@ -33,6 +35,7 @@ export class InputManager {
     }
 
     this._onKeyDown = (e) => {
+      if (isTextField(e.target) && e.code !== 'Escape') return; // typing a name must not ride the bike
       if (PREVENT_DEFAULT.has(e.code)) e.preventDefault();
       const action = this.codeToAction.get(e.code);
       if (!e.repeat && action) {

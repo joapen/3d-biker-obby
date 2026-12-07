@@ -47,8 +47,23 @@ Pick a world on the start screen (or press *Next phase* after finishing one). *C
 
 **Traffic light** (`traffic_light`): cycles green, yellow, red on a timer. On red a glowing barrier fills the stop line and touching it is a wipeout; yellow flashes the barrier as a warning but is still safe.
 
+## Scoring and leaderboard
+
+Each finished world earns a phase score:
+
+```
+score = round((100 finish + time bonus + no-wipeout bonus − wipeout penalty) × difficulty)
+```
+
+- **Time bonus:** 2 points per second under the world's par time, up to 100. Over par earns 0.
+- **Wipeout penalty:** 10 per wipeout (including `R` respawns), up to 80.
+- **No-wipeout bonus:** +25 for a clean run.
+- **Difficulty:** easy ×1.0, medium ×1.5, hard ×2.0.
+
+Par times: Proving Grounds 36 s, Philadelphia 32 s. The phase-complete screen shows the breakdown. Scores are kept in a local leaderboard (`localStorage`, this browser only): your total is the sum of your best score on each world. The game asks for a rider name the first time you save, and *Leaderboard → Change name* renames you. Logic lives in `js/core/Scoring.js`, `Leaderboard.js` and `ScoreScreen.js`.
+
 ## Extending
 
-- **New phase:** add `js/phases/phaseNN_name.js` exporting a data object (see `phase01_base.js`, including its `difficulty` label) and append it to `PHASES` in `js/world/PhaseManager.js`. The HUD shows the distance to the next checkpoint (then the finish) in kilometres automatically.
+- **New phase:** add `js/phases/phaseNN_name.js` exporting a data object (see `phase01_base.js`, including its `difficulty` label and `parTime` in seconds) and append it to `PHASES` in `js/world/PhaseManager.js`. The HUD shows the distance to the next checkpoint (then the finish) in kilometres automatically.
 - **New biome:** add an entry to `BIOMES` in `js/world/BiomeFactory.js` (palette, fog, lights, optional `decorate()`, optional `road` style for sidewalks and lane markings). `philadelphia` is fully built; `street`, `forest` and `desert` are scaffolded.
 - **New obstacle:** add a builder to `BUILDERS` in `js/world/ObstacleFactory.js`, or call `registerObstacle(type, builder)`. Builders return the shared `{ mesh, collider, type, update() }` contract.

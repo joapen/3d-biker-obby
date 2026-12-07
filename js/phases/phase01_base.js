@@ -25,7 +25,8 @@
 export const phase01 = {
   id: 1,
   name: 'Proving Grounds',
-  difficulty: 'easy', // 'easy' | 'medium' | 'hard' (shown in the HUD)
+  difficulty: 'easy', // 'easy' | 'medium' | 'hard' (HUD badge + score multiplier)
+  parTime: 36, // seconds; ~a good run (~30 s) + 20%. Each second under par = 2 points.
   biome: 'default',
   spawnPoint: { x: 0, y: 0.6, z: 0 },
   spawnHeading: 0,

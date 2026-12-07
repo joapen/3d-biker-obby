@@ -26,6 +26,7 @@ export const phase02 = {
   id: 2,
   name: 'Philadelphia',
   difficulty: 'medium',
+  parTime: 32, // seconds; ~a good run (~26 s, a red light or two) + 20%
   biome: 'philadelphia',
   spawnPoint: { x: 0, y: 0.6, z: 0 },
   spawnHeading: 0,
