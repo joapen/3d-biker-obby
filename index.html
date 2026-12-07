@@ -137,6 +137,10 @@
     </div>
   </div>
 
+  <!-- WordPress score SDK (biker-obby plugin). Replace YOUR-WP-SITE with the WordPress domain.
+       It sits before the error listener below so a failed load here never shows the "Could not start" screen.
+       A bundled copy lives at assets/js/bo-sdk.js. -->
+  <script src="https://YOUR-WP-SITE/wp-content/plugins/biker-obby/assets/js/bo-sdk.js"></script>
   <script type="module" src="js/main.js"></script>
   <script>
     // If the module graph fails to load (offline CDN, file://), show a hint instead of a blank page.
