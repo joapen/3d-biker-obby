@@ -126,23 +126,37 @@ export class Progress {
     return { isBest, previousBest: prev ? prev.score : null };
   }
 
-  /** Send one finished run to the plugin. No-op outside the plugin's iframe. */
+  /**
+   * Send one finished run to the plugin, in the SDK's documented format:
+   *   BikerObby.reportRun({ distanceKm, score, durationSeconds, world, meta: { wipeouts } })
+   * No-op outside the plugin's iframe. The payload is logged to the console
+   * ("[BikerObby] reportRun") and kept on this.lastReport so it can be checked live.
+   */
   reportRun({ phase, score, time, deaths, distanceKm = 0 }) {
-    if (!this.connected) return false;
+    const finalScore = Math.max(0, Math.round(Number(score) || 0));
+    const payload = {
+      distanceKm: round2(distanceKm, 3),
+      score: finalScore,
+      durationSeconds: round2(time),
+      world: phase.name,
+      meta: {
+        wipeouts: deaths,
+        score: finalScore,
+        phaseId: phase.id,
+        biome: phase.biome,
+        difficulty: phase.difficulty ?? null,
+        parTime: phase.parTime ?? null,
+      },
+    };
+    this.lastReport = { payload, sent: false };
+    if (!this.connected) {
+      console.info('[BikerObby] reportRun skipped (not in the plugin iframe or no SDK)', payload);
+      return false;
+    }
     try {
-      this.sdk.reportRun({
-        score,
-        world: phase.name,
-        durationSeconds: round2(time),
-        distanceKm: round2(distanceKm, 3),
-        meta: {
-          wipeouts: deaths,
-          phaseId: phase.id,
-          biome: phase.biome,
-          difficulty: phase.difficulty ?? null,
-          parTime: phase.parTime ?? null,
-        },
-      });
+      this.sdk.reportRun(payload);
+      this.lastReport.sent = true;
+      console.info('[BikerObby] reportRun', payload);
       return true;
     } catch (e) {
       console.warn('[BikerObby] reportRun failed', e);
