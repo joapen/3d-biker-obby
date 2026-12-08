@@ -140,12 +140,15 @@
   <!-- WordPress score SDK (biker-obby plugin), served by the WordPress site at mapasllc.com/welcome.
        It sits before the error listener below so a failed load here never shows the "Could not start" screen.
        A bundled copy lives at assets/js/bo-sdk.js. -->
-  <script src="https://mapasllc.com/welcome/wp-content/plugins/biker-obby/assets/js/bo-sdk.js"></script>
+  <!-- If the plugin's copy fails to load, fall back to the bundled copy. The game also runs with no SDK at all
+       (progress then stays in localStorage); see js/core/Progress.js. -->
+  <script src="https://mapasllc.com/welcome/wp-content/plugins/biker-obby/assets/js/bo-sdk.js" data-optional
+          onerror="var s=document.createElement('script');s.src='assets/js/bo-sdk.js';s.dataset.optional='';document.head.appendChild(s);"></script>
   <script type="module" src="js/main.js"></script>
   <script>
     // If the module graph fails to load (offline CDN, file://), show a hint instead of a blank page.
     window.addEventListener('error', (e) => {
-      if (e.target && e.target.tagName === 'SCRIPT') document.getElementById('load-error').classList.remove('hidden');
+      if (e.target && e.target.tagName === 'SCRIPT' && !('optional' in e.target.dataset)) document.getElementById('load-error').classList.remove('hidden');
     }, true);
   </script>
 </body>

@@ -287,6 +287,8 @@ kbd {
 .world-card strong { font-size: 17px; font-weight: 800; }
 .world-card small { color: var(--muted); font-size: 12px; }
 .world-card .difficulty-badge { margin-left: 0; }
+.world-card .world-best { color: var(--accent); font-weight: 700; }
+.world-card .world-best:empty { display: none; }
 .world-card.selected { border-color: var(--accent); background: rgba(255, 204, 0, 0.12); }
 
 @media (max-width: 640px) {
