@@ -11,6 +11,7 @@ import { AudioManager } from './core/AudioManager.js';
 import { Hud } from './core/Hud.js';
 import { Leaderboard } from './core/Leaderboard.js';
 import { ScoreScreen } from './core/ScoreScreen.js';
+import { Progress } from './core/Progress.js';
 import { Biker } from './entities/Biker.js';
 import { PhaseManager, PHASES } from './world/PhaseManager.js';
 import { BIOMES } from './world/BiomeFactory.js';
@@ -51,10 +52,13 @@ const biker = new Biker(scene);
 const cameraRig = new CameraRig(camera, { maxSpeed: biker.cfg.maxSpeed });
 const leaderboard = new Leaderboard();
 const scoreScreen = new ScoreScreen(leaderboard, PHASES, { keysHeld: () => input.held.size > 0 });
+// Progress + WordPress plugin bridge (reportRun / saveData / loadData), localStorage fallback.
+const progress = new Progress(PHASES);
 
 const RESPAWN_DELAY = { hazard: 1.0, lava: 1.0, fall: 0.6 };
 let respawnTimer = -1;
 let airTime = 0;
+let runDistance = 0; // metres ridden this run, reported to the plugin as distanceKm
 
 function startPhase(index) {
   const phase = phases.load(index);
@@ -67,6 +71,7 @@ function resetRun() {
   phases.restart();
   const spawn = phases.spawn;
   gameState.resetRun(spawn.position, spawn.heading);
+  runDistance = 0;
   respawn();
 }
 
@@ -174,6 +179,7 @@ function updatePlaying(dt) {
   gameState.tick(dt);
   phases.update(dt);
   biker.update(dt, input, phases);
+  if (!biker.crashed) runDistance += Math.abs(biker.speed) * dt;
 
   if (input.wasPressed('respawn')) {
     if (!biker.crashed) gameState.registerDeath('reset');
@@ -212,7 +218,11 @@ function updatePlaying(dt) {
         break;
       case 'finish':
         audio.finish();
-        scoreScreen.showResult({ phase: phases.current, time: gameState.runTime, deaths: gameState.deaths });
+        {
+          const run = { phase: phases.current, time: gameState.runTime, deaths: gameState.deaths };
+          const result = scoreScreen.showResult(run);
+          progress.recordFinish({ ...run, score: result.score, distanceKm: runDistance / 1000 });
+        }
         hud.showComplete({
           phase: phases.current,
           time: gameState.runTime,
@@ -263,7 +273,10 @@ function frame() {
 
 startPhase(0);
 hud.showScreen(gameState.state);
+hud.setWorldBests(PHASES, progress);
+progress.onChange(() => hud.setWorldBests(PHASES, progress));
+progress.load(); // async; never rejects, falls back to local progress
 frame();
 
 // Handy for debugging from the console.
-window.__game = { scene, leaderboard, scoreScreen, biker, phases, gameState, input, cameraRig, startPhase, respawn };
+window.__game = { scene, leaderboard, scoreScreen, progress, biker, phases, gameState, input, cameraRig, startPhase, respawn };

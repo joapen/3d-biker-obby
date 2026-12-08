@@ -82,10 +82,22 @@ export class Hud {
       badge.textContent = difficultyLabel(w.difficulty);
       const sub = document.createElement('small');
       sub.textContent = `Phase ${i + 1} · ${w.biome}`;
-      b.append(title, badge, sub);
+      const best = document.createElement('small');
+      best.className = 'world-best';
+      b.append(title, badge, sub, best);
       b.addEventListener('click', () => onPick(i));
       b.addEventListener('mouseup', () => b.blur());
       root.append(b);
+    });
+  }
+
+  /** Show the saved best score on each world card. */
+  setWorldBests(phases, progress) {
+    phases.forEach((p, i) => {
+      const el = this.el.worldPicker.children[i]?.querySelector('.world-best');
+      if (!el) return;
+      const best = progress.bestFor(p.id);
+      el.textContent = best ? `Best ${best.score}` : '';
     });
   }
 
