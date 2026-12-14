@@ -27,6 +27,31 @@ function shuffle(arr) {
   return a;
 }
 
+/**
+ * The quiz overlay normally lives in index.html. If the page is an older copy
+ * without it (a cached or partially uploaded index.html), build the same
+ * markup here so the game still starts instead of crashing on a null element.
+ */
+function ensureQuizDom() {
+  if (document.getElementById('quiz-screen')) return;
+  const root = document.createElement('div');
+  root.id = 'quiz-screen';
+  root.className = 'quiz-overlay hidden';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-labelledby', 'quiz-question');
+  root.innerHTML = `
+    <div class="quiz-stack">
+      <div id="quiz-feedback" class="quiz-feedback" aria-live="polite"></div>
+      <div id="quiz-answers" class="quiz-answers"></div>
+      <div class="quiz-question-box">
+        <span class="hud-label">Checkpoint challenge · <span id="quiz-category"></span></span>
+        <div id="quiz-question" class="quiz-question"></div>
+        <small class="quiz-hint">Click an answer or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></small>
+      </div>
+    </div>`;
+  document.body.append(root);
+}
+
 export class QuizManager {
   constructor({ questions = QUESTIONS, onCorrect = () => {}, onWrong = () => {} } = {}) {
     this.questions = questions;
@@ -38,6 +63,7 @@ export class QuizManager {
     this.isOpen = false;
     this._timer = null;
 
+    ensureQuizDom();
     const $ = (id) => document.getElementById(id);
     this.el = {
       root: $('quiz-screen'),
