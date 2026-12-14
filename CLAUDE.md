@@ -32,7 +32,8 @@ Keep the codebase strictly modular so future prompts can add new phases and biom
     │   ├── GameState.js    # State machine (MENU, PLAYING, PAUSED, QUIZ, LEVEL_COMPLETE, GAME_OVER), checkpoints
     │   └── QuizManager.js  # Checkpoint quiz overlay: 3 shuffled answers above the question, no repeats per run
     ├── entities/
-    │   └── Biker.js        # Procedural 3D Bike + Rider mesh, wheel spin, leaning, arcade physics & raycast ground detection
+    │   ├── Biker.js        # Procedural 3D Bike + Rider mesh, wheel spin, leaning, arcade physics & raycast ground detection
+    │   └── Champion.js     # The rider on foot: arms-raised jumping figure for finish celebrations
     ├── world/
     │   ├── BiomeFactory.js # Theme definitions (colors, lighting, fog, skybox, materials) -> 'base', 'street', 'forest', 'desert'
     │   ├── ObstacleFactory.js # Modular builders for platforms, ramps, lava, spikes, moving platforms, spinners
@@ -41,7 +42,7 @@ Keep the codebase strictly modular so future prompts can add new phases and biom
     │   └── questions.js    # 100-question bank for ages 10-11 ({ category, q, answers: [correct, wrong, wrong] })
     └── phases/
         ├── phase01_base.js # First playable test course utilizing all base mechanics & obstacles
-        └── phase02_philadelphia.js # Medium one-way street course: 'philadelphia' biome + traffic lights
+        └── phase02_philadelphia.js # Medium one-way street course: 'philadelphia' biome + traffic lights, Art Museum steps finale
 ```
 
 ---
@@ -97,6 +98,14 @@ Every obstacle must implement a standard interface so `PhaseManager` can update 
 9. **`traffic_light`**: Gantry that cycles green/yellow/red (`cycle: [g, y, r]`, `offset`). `type: 'hazard'` but only deadly on red, via `hitTest()`: a glowing barrier fills the stop line.
 
 Checkpoints accept an optional `sign: 'South St.'` to mount a street-name sign on top of the arch.
+
+Landmark pieces (used by the Philadelphia finale):
+10. **`grand_stairs`**: Rideable flights of stone steps rising toward -Z (`width`, `flights`, `steps`, `tread`, `riser`, `landing`). An invisible ride surface runs through the step noses so the bike climbs smoothly.
+11. **`museum`**: Decorative neoclassical museum (columned portico, pediment, blue roof, wings around a court) on a stone hill. Main block acts as a wall.
+
+`platform` accepts `surface: 'plaza'` for stone paving with no road markings, sidewalks or rowhouses.
+
+A phase may set `finale: { celebration: true, message }`: crossing the finish enters the `CELEBRATING` state, the bike rolls to a stop, the rider (`Champion.js`) jumps with arms raised, the camera orbits and `AudioManager.fanfare()` plays an original synthesised brass fanfare before `LEVEL_COMPLETE`. Never copy or imitate copyrighted film music or characters for these scenes.
 
 ### C. Phase Data Schema (`phases/phase01_base.js`)
 Levels must be declarative data structures so new phases can be authored rapidly:

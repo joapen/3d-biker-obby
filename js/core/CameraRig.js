@@ -28,10 +28,39 @@ export class CameraRig {
     this.shake = 0;
     this._tmp = new THREE.Vector3();
     this._yaw = 0;
+    this.orbit = null;
+  }
+
+  /**
+   * Slowly circle a point (e.g. a celebrating rider) at a low angle, starting
+   * from wherever the camera is now. Cleared by snapTo() or stopOrbit().
+   */
+  startOrbit(center, { radius = 6.5, height = 1.3, speed = 0.5 } = {}) {
+    const c = center.clone();
+    const angle = Math.atan2(this.camera.position.x - c.x, this.camera.position.z - c.z);
+    this.orbit = { center: c, radius, height, speed, angle };
+  }
+
+  stopOrbit() {
+    this.orbit = null;
+  }
+
+  _updateOrbit(dt) {
+    const o = this.orbit;
+    const damp = (k) => 1 - Math.exp(-k * dt);
+    o.angle += o.speed * dt;
+    this.desired.set(o.center.x + Math.sin(o.angle) * o.radius, o.center.y + o.height, o.center.z + Math.cos(o.angle) * o.radius);
+    this.camera.position.lerp(this.desired, damp(2.5));
+    this.currentLook.lerp(o.center, damp(4));
+    this.camera.lookAt(this.currentLook);
+    this.camera.fov += (this.opts.baseFov - this.camera.fov) * damp(3);
+    this.camera.updateProjectionMatrix();
+    return 0;
   }
 
   /** Jump straight to the follow position (used on spawn/respawn). */
   snapTo(biker) {
+    this.orbit = null;
     this._yaw = biker.heading;
     this._computeTargets(biker);
     this.camera.position.copy(this.desired);
@@ -53,6 +82,7 @@ export class CameraRig {
   }
 
   update(dt, biker) {
+    if (this.orbit) return this._updateOrbit(dt);
     const o = this.opts;
     const damp = (k) => 1 - Math.exp(-k * dt);
 

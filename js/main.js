@@ -14,6 +14,7 @@ import { ScoreScreen } from './core/ScoreScreen.js';
 import { Progress } from './core/Progress.js';
 import { QuizManager } from './core/QuizManager.js';
 import { Biker } from './entities/Biker.js';
+import { Champion } from './entities/Champion.js';
 import { PhaseManager, PHASES } from './world/PhaseManager.js';
 import { BIOMES } from './world/BiomeFactory.js';
 
@@ -50,6 +51,7 @@ const hud = new Hud();
 const audio = new AudioManager();
 const phases = new PhaseManager(scene);
 const biker = new Biker(scene);
+const champion = new Champion(scene); // the rider on foot, for finish celebrations
 const cameraRig = new CameraRig(camera, { maxSpeed: biker.cfg.maxSpeed });
 const leaderboard = new Leaderboard();
 // Progress + WordPress plugin bridge (reportRun / saveData / loadData), localStorage fallback.
@@ -68,6 +70,48 @@ const quiz = new QuizManager({
   onWrong: () => audio.crash(),
 });
 
+// Finish celebration (phases with `finale: { celebration: true }`): the bike
+// rolls to a stop, the rider hops off and jumps with arms raised while the
+// camera circles and the victory fanfare plays, then the results appear.
+const CELEBRATION = { maxRollOut: 2.5, dance: 5.5, skipAfter: 1.5 };
+const IDLE_INPUT = { throttle: 0, steer: 0, hasBufferedJump: false, consumeJump() {} };
+let celebration = null; // { t, dismountAt }
+
+function startCelebration() {
+  celebration = { t: 0, dismountAt: -1 };
+  audio.fanfare();
+  hud.toast(phases.current.finale?.message ?? 'Champion!', 'cool', 3200);
+  gameState.setState(STATES.CELEBRATING);
+}
+
+function dismount() {
+  biker.speed = 0;
+  biker.rider.visible = false;
+  // Stand beside the bike, facing back down the course (toward the city).
+  const right = new THREE.Vector3(Math.cos(biker.heading), 0, -Math.sin(biker.heading));
+  champion.show(biker.position.clone().addScaledVector(right, 1.1), biker.heading + Math.PI);
+  cameraRig.startOrbit(champion.focus);
+  celebration.dismountAt = celebration.t;
+}
+
+function updateCelebrating(dt) {
+  phases.update(dt);
+  const c = celebration;
+  c.t += dt;
+  if (c.dismountAt < 0) {
+    // Brake hard and roll to a stop, still riding (walls and ground still apply).
+    biker.speed = Math.max(0, biker.speed - 24 * dt);
+    biker.update(dt, IDLE_INPUT, phases);
+    if ((biker.speed < 0.3 && biker.isGrounded) || c.t > CELEBRATION.maxRollOut) dismount();
+  } else {
+    champion.update(dt);
+  }
+  const done = c.dismountAt >= 0 && c.t - c.dismountAt > CELEBRATION.dance;
+  if (done || (c.t > CELEBRATION.skipAfter && input.wasPressed('confirm'))) {
+    gameState.setState(STATES.LEVEL_COMPLETE);
+  }
+}
+
 const RESPAWN_DELAY = { hazard: 1.0, lava: 1.0, fall: 0.6 };
 let respawnTimer = -1;
 let airTime = 0;
@@ -82,6 +126,7 @@ function startPhase(index) {
 
 function resetRun() {
   quiz.resetRun();
+  audio.stopFanfare();
   phases.restart();
   const spawn = phases.spawn;
   gameState.resetRun(spawn.position, spawn.heading);
@@ -92,6 +137,8 @@ function resetRun() {
 function respawn() {
   const cp = gameState.activeCheckpoint;
   biker.reset(cp.position, cp.heading);
+  champion.hide();
+  celebration = null;
   input.reset();
   cameraRig.snapTo(biker);
   respawnTimer = -1;
@@ -236,7 +283,6 @@ function updatePlaying(dt) {
         }
         break;
       case 'finish':
-        audio.finish();
         {
           const run = { phase: phases.current, time: gameState.runTime, deaths: gameState.deaths };
           const result = scoreScreen.showResult(run);
@@ -248,6 +294,11 @@ function updatePlaying(dt) {
           deaths: gameState.deaths,
           hasNext: phases.hasNext(),
         });
+        if (phases.current.finale?.celebration) {
+          startCelebration();
+          return;
+        }
+        audio.finish();
         gameState.setState(STATES.LEVEL_COMPLETE);
         break;
     }
@@ -268,6 +319,8 @@ function frame() {
 
   if (gameState.is(STATES.PLAYING)) {
     updatePlaying(dt);
+  } else if (gameState.is(STATES.CELEBRATING)) {
+    updateCelebrating(dt);
   } else if (gameState.is(STATES.MENU)) {
     phases.update(dt); // keep the course alive behind the start screen
   }
@@ -298,4 +351,4 @@ progress.load(); // async; never rejects, falls back to local progress
 frame();
 
 // Handy for debugging from the console.
-window.__game = { scene, quiz, leaderboard, scoreScreen, progress, biker, phases, gameState, input, cameraRig, startPhase, respawn };
+window.__game = { scene, champion, audio, quiz, leaderboard, scoreScreen, progress, biker, phases, gameState, input, cameraRig, startPhase, respawn };

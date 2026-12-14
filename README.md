@@ -43,7 +43,7 @@ js/phases/phase02_philadelphia.js  "Philadelphia" one-way street course (medium)
 Pick a world on the start screen (or press *Next phase* after finishing one). *Change world* in the pause and phase-complete menus returns to the picker.
 
 - **Proving Grounds** (easy): clean test track that teaches every mechanic.
-- **Philadelphia** (medium): a one-way street between red-brick rowhouses, with sidewalks, spikes, sweepers and traffic lights. Checkpoints carry South St., Broad St. and Latona St. street signs.
+- **Philadelphia** (medium): a one-way street between red-brick rowhouses, with sidewalks, spikes, sweepers and traffic lights. Checkpoints carry South St., Broad St. and Latona St. street signs. The course ends by climbing the Philadelphia Museum of Art steps: at the top the rider hops off and jumps with arms raised while the camera circles and an original victory fanfare plays (Enter skips to the results).
 
 **Traffic light** (`traffic_light`): cycles green, yellow, red on a timer. On red a glowing barrier fills the stop line and touching it is a wipeout; yellow flashes the barrier as a warning but is still safe.
 
@@ -60,7 +60,7 @@ score = round((100 finish + time bonus + no-wipeout bonus − wipeout penalty) �
 - **No-wipeout bonus:** +25 for a clean run.
 - **Difficulty:** easy ×1.0, medium ×1.5, hard ×2.0.
 
-Par times: Proving Grounds 36 s, Philadelphia 32 s. The phase-complete screen shows the breakdown. Scores are kept in a local leaderboard (`localStorage`, this browser only): your total is the sum of your best score on each world. Finished runs are saved without a name prompt: inside the WordPress plugin the run is reported with the WordPress player's identity, and the local row uses the WordPress profile name when the host sends one (otherwise "Rider"). *Leaderboard → Change name* renames the local row. Logic lives in `js/core/Scoring.js`, `Leaderboard.js` and `ScoreScreen.js`.
+Par times: Proving Grounds 36 s, Philadelphia 35 s. The phase-complete screen shows the breakdown. Scores are kept in a local leaderboard (`localStorage`, this browser only): your total is the sum of your best score on each world. Finished runs are saved without a name prompt: inside the WordPress plugin the run is reported with the WordPress player's identity, and the local row uses the WordPress profile name when the host sends one (otherwise "Rider"). *Leaderboard → Change name* renames the local row. Logic lives in `js/core/Scoring.js`, `Leaderboard.js` and `ScoreScreen.js`.
 
 ## Extending
 

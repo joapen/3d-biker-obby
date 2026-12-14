@@ -147,6 +147,31 @@ function buildSlab(obstacle, size, materials, style = null) {
 }
 
 /**
+ * Stone plaza slab (e.g. a museum terrace): pale paving with a grid of joints,
+ * no road markings or sidewalks. Chosen per segment with `surface: 'plaza'`.
+ */
+function buildPlaza(obstacle, size, materials) {
+  const [w, h, d] = size;
+  const body = shadow(new THREE.Mesh(obstacle.own(new THREE.BoxGeometry(w, h, d)), materials.stone ?? materials.platform));
+  obstacle.mesh.add(body);
+  addGround(obstacle, body);
+  const joint = materials.kerb ?? materials.metal;
+  const alongGeo = obstacle.own(new THREE.BoxGeometry(0.05, 0.012, d));
+  for (let x = -w / 2 + 3; x < w / 2 - 0.5; x += 3) {
+    const j = new THREE.Mesh(alongGeo, joint);
+    j.position.set(x, h / 2 + 0.006, 0);
+    obstacle.mesh.add(j);
+  }
+  const acrossGeo = obstacle.own(new THREE.BoxGeometry(w, 0.012, 0.05));
+  for (let z = -d / 2 + 3; z < d / 2 - 0.5; z += 3) {
+    const j = new THREE.Mesh(acrossGeo, joint);
+    j.position.set(0, h / 2 + 0.006, z);
+    obstacle.mesh.add(j);
+  }
+  return body;
+}
+
+/**
  * Canvas-texture sign (e.g. a street-name blade). Returns a mesh whose front
  * and back faces show the text; both read correctly from their side.
  */
@@ -190,7 +215,8 @@ const BUILDERS = {
   platform(seg, materials, style) {
     const o = makeBase('platform', 'solid');
     o.blocksSides = true;
-    buildSlab(o, seg.size, materials, style);
+    if (seg.surface === 'plaza') buildPlaza(o, seg.size, materials);
+    else buildSlab(o, seg.size, materials, style);
     o.mesh.position.set(...seg.pos);
     if (seg.rotationY) o.mesh.rotation.y = seg.rotationY;
     o.mesh.updateMatrixWorld(true);
@@ -692,6 +718,233 @@ const BUILDERS = {
       mat.emissiveIntensity = 1.2 + Math.sin(t * 8) * 0.4;
       chevMat.opacity = 0.55 + 0.4 * Math.abs(Math.sin(t * 4));
     };
+    return o;
+  },
+
+  /**
+   * Grand flight of stone steps climbing toward -Z (e.g. the Philadelphia
+   * Museum of Art steps). Rideable: the visible steps sit under an invisible
+   * ground surface laid through the step noses, with flat landings between
+   * flights, so the bike climbs smoothly instead of bouncing on every riser.
+   *
+   * pos: centre of the bottom step's front edge, on the street surface.
+   * width, flights, steps (per flight), tread, riser, landing: metres / counts.
+   * The top of the last step is `flights * steps * riser` above pos.y, at
+   * z = pos.z - (flights * steps * tread + (flights - 1) * landing).
+   */
+  grand_stairs(seg, materials) {
+    const o = makeBase('grand_stairs', 'solid');
+    const W = seg.width ?? 16;
+    const flights = seg.flights ?? 3;
+    const steps = seg.steps ?? 10;
+    const tread = seg.tread ?? 0.7;
+    const riser = seg.riser ?? 0.3;
+    const landing = seg.landing ?? 2.4;
+    const foundation = seg.foundation ?? 3; // how far the stone mass reaches below the street
+    const stone = materials.stone ?? materials.platform;
+    const unit = o.own(new THREE.BoxGeometry(1, 1, 1));
+    const dummy = new THREE.Object3D();
+    const stepMats = [];
+    const noseMats = [];
+    const box = (list, x, y, z, sx, sy, sz, rx = 0) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(rx, 0, 0);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      list.push(dummy.matrix.clone());
+    };
+
+    // Invisible ride surface: a thin slab whose top runs from (z0, y0) to (z1, y1).
+    const ground = (z0, y0, z1, y1) => {
+      const len = Math.hypot(z1 - z0, y1 - y0);
+      const a = Math.atan2(y1 - y0, z0 - z1); // rises toward -Z
+      const m = new THREE.Mesh(unit, stone);
+      m.visible = false;
+      m.scale.set(W, 0.1, len);
+      m.rotation.x = a;
+      m.position.set(0, (y0 + y1) / 2 - 0.05 * Math.cos(a), (z0 + z1) / 2 - 0.05 * Math.sin(a));
+      o.mesh.add(m);
+      addGround(o, m);
+    };
+
+    const cheekGeo = o.own(new THREE.BoxGeometry(1, 1, 1));
+    const lampGeo = o.own(new THREE.SphereGeometry(0.32, 12, 10));
+    const lampMat = materials.lantern ?? materials.accent;
+    const cheekMat = materials.kerb ?? stone;
+    let z = 0;
+    let y = 0;
+    for (let f = 0; f < flights; f++) {
+      const zs = z;
+      const ys = y;
+      for (let i = 0; i < steps; i++) {
+        const top = ys + (i + 1) * riser;
+        const front = zs - i * tread;
+        const h = top + foundation;
+        box(stepMats, 0, top - h / 2, front - tread / 2, W, h, tread);
+        box(noseMats, 0, top + 0.004, front - 0.06, W, 0.012, 0.12);
+      }
+      z = zs - steps * tread;
+      y = ys + steps * riser;
+      // Ride surface through the step noses, extended back to the flight's foot.
+      ground(zs + tread, ys, zs - (steps - 1) * tread, y);
+
+      // Sloped cheek walls (balustrades) either side of the flight.
+      const a = Math.atan2(steps * riser, steps * tread);
+      const len = Math.hypot(steps * tread, steps * riser);
+      for (const side of [-1, 1]) {
+        const cheek = shadow(new THREE.Mesh(cheekGeo, cheekMat));
+        cheek.scale.set(1, 1.6, len);
+        cheek.rotation.x = a;
+        cheek.position.set(side * (W / 2 + 0.5), ys + (steps * riser) / 2 + 0.55, zs - (steps * tread) / 2);
+        o.mesh.add(cheek);
+        // Footing under the cheek so it reads as solid stone.
+        const foot = shadow(new THREE.Mesh(cheekGeo, cheekMat));
+        foot.scale.set(1, (ys + y) / 2 + foundation, steps * tread);
+        foot.position.set(side * (W / 2 + 0.5), ((ys + y) / 2 - foundation) / 2, zs - (steps * tread) / 2);
+        o.mesh.add(foot);
+      }
+
+      const last = f === flights - 1;
+      const flatEnd = last ? z : z - landing + tread; // next flight's ride surface starts one tread early
+      if (!last) {
+        const h = y + foundation;
+        box(stepMats, 0, y - h / 2, z - landing / 2, W, h, landing);
+        z -= landing;
+      }
+      ground(zs - (steps - 1) * tread, y, flatEnd, y);
+
+      // Pedestal + globe lamp at each side of the landing (or the top).
+      const pz = last ? z + 0.6 : z + landing / 2;
+      for (const side of [-1, 1]) {
+        const ped = shadow(new THREE.Mesh(cheekGeo, cheekMat));
+        ped.scale.set(1.3, 1.8 + y + foundation, 1.3);
+        ped.position.set(side * (W / 2 + 0.5), (1.8 + y - foundation) / 2, pz);
+        o.mesh.add(ped);
+        const lamp = new THREE.Mesh(lampGeo, lampMat);
+        lamp.position.set(side * (W / 2 + 0.5), y + 2.15, pz);
+        o.mesh.add(lamp);
+      }
+    }
+
+    for (const [list, mat, cast] of [[stepMats, stone, true], [noseMats, cheekMat, false]]) {
+      const inst = new THREE.InstancedMesh(unit, mat, list.length);
+      list.forEach((m, i) => inst.setMatrixAt(i, m));
+      inst.instanceMatrix.needsUpdate = true;
+      inst.castShadow = cast;
+      inst.receiveShadow = true;
+      o.mesh.add(inst);
+    }
+
+    o.mesh.position.set(...seg.pos);
+    o.mesh.updateMatrixWorld(true);
+    o.collider.makeEmpty();
+    for (const g of o.groundMeshes) o.collider.expandByObject(g);
+    o.topY = seg.pos[1] + y;
+    o.topZ = seg.pos[2] + z;
+    o.dispose = ((base) => () => {
+      for (const c of o.mesh.children) if (c.isInstancedMesh) c.dispose();
+      base();
+    })(o.dispose);
+    return o;
+  },
+
+  /**
+   * Neoclassical art museum (decorative, solid): a columned central temple
+   * front with a pediment and blue-tiled roof, flanked by two wings that
+   * reach forward around a court, each with its own portico. It stands on a
+   * stone hill that drops away to the city below.
+   *
+   * pos: centre of the main facade's base, on the terrace surface; the
+   * building extends toward -Z and the wings reach toward +Z.
+   */
+  museum(seg, materials) {
+    const o = makeBase('museum', 'solid');
+    o.blocksSides = true;
+    const wall = materials.museum ?? materials.stone ?? materials.platform;
+    const trim = materials.stone ?? materials.trim;
+    const roof = materials.museumRoof ?? materials.metal;
+    const glass = materials.glass ?? materials.metal;
+    const base = seg.foundation ?? 50;
+    const unit = o.own(new THREE.BoxGeometry(1, 1, 1));
+    const colGeo = o.own(new THREE.CylinderGeometry(0.55, 0.65, 1, 14));
+    const add = (geo, mat, x, y, z, sx, sy, sz, cast = true) => {
+      const m = shadow(new THREE.Mesh(geo, mat), cast, true);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      o.mesh.add(m);
+      return m;
+    };
+    // Triangular prism (pediment or roof), ridge along Z, facing +Z.
+    const prism = (w, h, d) => {
+      const s = new THREE.Shape();
+      s.moveTo(-w / 2, 0);
+      s.lineTo(w / 2, 0);
+      s.lineTo(0, h);
+      s.closePath();
+      const g = o.own(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }));
+      g.translate(0, 0, -d / 2);
+      return g;
+    };
+
+    /** Temple front: steps, columns, entablature, pediment. Faces +Z at z = fz. */
+    const portico = (cx, fz, width, cols, colH) => {
+      const depth = 5;
+      add(unit, trim, cx, 0.4, fz - depth / 2, width + 1, 0.8, depth + 1); // stylobate
+      const span = width - 2;
+      for (let i = 0; i < cols; i++) {
+        const x = cx - span / 2 + (i * span) / (cols - 1);
+        add(colGeo, trim, x, 0.8 + colH / 2, fz - 1, 1, colH, 1);
+        add(unit, trim, x, 0.8 + colH + 0.2, fz - 1, 1.5, 0.4, 1.5); // capital
+      }
+      const ent = 0.8 + colH + 0.4;
+      add(unit, wall, cx, ent + 0.8, fz - depth / 2 + 0.5, width + 0.6, 1.6, depth + 1.4); // entablature
+      add(unit, trim, cx, ent + 1.7, fz - depth / 2 + 0.5, width + 1, 0.25, depth + 1.6); // cornice
+      const pedH = width * 0.16;
+      const ped = add(prism(width + 1, pedH, 1), wall, cx, ent + 1.82, fz + 0.6, 1, 1, 1);
+      ped.userData.pediment = true;
+      // Recessed coloured tympanum inside the pediment.
+      add(prism(width - 2.4, pedH * 0.68, 0.3), roof, cx, ent + 2.25, fz + 1.12, 1, 1, 1, false);
+      return ent + 1.82 + pedH;
+    };
+
+    // Stone hill the museum sits on.
+    // It counts as ground so a rider who strays off the terrace isn't swallowed by it.
+    const hill = add(unit, materials.kerb ?? wall, 0, -base / 2 - 0.03, -10, 120, base, 70, false);
+    addGround(o, hill);
+
+    // Main block + central temple front.
+    const mainW = 30;
+    const mainH = 15;
+    add(unit, wall, 0, mainH / 2, -14, mainW + 8, mainH, 22);
+    const peak = portico(0, 3, mainW, 6, 11.5);
+    // Roof behind the pediment.
+    add(prism(mainW + 1, peak - mainH - 0.2, 20), roof, 0, mainH + 0.1, -10.5, 1, 1, 1);
+    // Bronze doors and tall windows on the main facade (behind the columns).
+    for (const x of [-6, 0, 6]) add(unit, glass, x, 4, -2.98, 2.6, 6, 0.1, false);
+
+    // Wings flanking the court.
+    const wingX = seg.wingX ?? 32;
+    const wingW = 16;
+    const wingLen = seg.wingLength ?? 40;
+    for (const side of [-1, 1]) {
+      const x = side * wingX;
+      add(unit, wall, x, mainH / 2 - 1, wingLen / 2 - 25, wingW, mainH - 2, wingLen);
+      // Link from wing to main block.
+      add(unit, wall, side * (mainW / 2 + 9), (mainH - 2) / 2, -14, wingX - mainW / 2, mainH - 2, 18);
+      const fz = wingLen - 25;
+      const wPeak = portico(x, fz + 5, wingW - 2, 4, 9.5);
+      add(prism(wingW - 1, Math.max(2.2, wPeak - mainH + 2), wingLen - 2), roof, x, mainH - 2, fz - wingLen / 2, 1, 1, 1);
+      // Rows of windows along the court-facing side.
+      for (let z = fz - 4; z > fz - wingLen + 6; z -= 5) {
+        add(unit, glass, x - side * (wingW / 2 + 0.02), 6, z, 0.1, 4, 2, false);
+      }
+    }
+
+    o.mesh.position.set(...seg.pos);
+    o.mesh.updateMatrixWorld(true);
+    // Only the main block + portico act as a wall (wings are off the riding area).
+    const [px, py, pz] = seg.pos;
+    o.collider.set(new THREE.Vector3(px - mainW / 2 - 4, py - 1, pz - 25), new THREE.Vector3(px + mainW / 2 + 4, py + peak, pz + 3.5));
     return o;
   },
 };

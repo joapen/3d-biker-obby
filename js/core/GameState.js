@@ -10,6 +10,7 @@ export const STATES = Object.freeze({
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   QUIZ: 'QUIZ', // checkpoint quiz challenge on screen; the world and run timer are frozen
+  CELEBRATING: 'CELEBRATING', // finish crossed; a short victory scene plays before the results
   LEVEL_COMPLETE: 'LEVEL_COMPLETE',
   GAME_OVER: 'GAME_OVER',
 });
@@ -17,7 +18,8 @@ export const STATES = Object.freeze({
 // Allowed transitions: from -> [to]
 const TRANSITIONS = {
   MENU: ['PLAYING'],
-  PLAYING: ['PAUSED', 'QUIZ', 'LEVEL_COMPLETE', 'GAME_OVER', 'MENU'],
+  PLAYING: ['PAUSED', 'QUIZ', 'CELEBRATING', 'LEVEL_COMPLETE', 'GAME_OVER', 'MENU'],
+  CELEBRATING: ['LEVEL_COMPLETE', 'PLAYING', 'MENU'],
   QUIZ: ['PLAYING', 'MENU'],
   PAUSED: ['PLAYING', 'MENU'],
   LEVEL_COMPLETE: ['PLAYING', 'MENU'],

@@ -16,7 +16,10 @@
  *  4. South St. checkpoint -> light + sweeper combo, long spike slalom
  *  5. Cross-street hop
  *  6. Broad St. checkpoint -> twin counter-rotating sweepers, light, ramp
- *  7. Latona St. checkpoint -> spikes, light + fast sweeper, finish
+ *  7. Latona St. checkpoint -> spikes, light + fast sweeper
+ *  8. Finale: across the plaza and up the three flights of the Art Museum
+ *     steps; the finish gate is at the top. Crossing it plays a victory scene
+ *     (rider jumps with arms raised, camera circles, original fanfare).
  */
 const SIDEWALK = 2.5;
 /** Full blocked width for a road of width `w`: road plus both sidewalks. */
@@ -26,11 +29,12 @@ export const phase02 = {
   id: 2,
   name: 'Philadelphia',
   difficulty: 'medium',
-  parTime: 32, // seconds; ~a good run (~26 s, a red light or two) + 20%
+  parTime: 35, // seconds; ~a good run (~29 s, a red light or two, the museum steps) + 20%
   biome: 'philadelphia',
   spawnPoint: { x: 0, y: 0.6, z: 0 },
   spawnHeading: 0,
   fallThresholdY: -15,
+  finale: { celebration: true, message: 'Top of the steps!' },
   segments: [
     // Block 1 (z 5 .. -45, top 0.5, road 12.5)
     { type: 'platform', pos: [0, 0, -20], size: [12.5, 1, 50] },
@@ -67,6 +71,13 @@ export const phase02 = {
     { type: 'spikes', pos: [0, 2.5, -261], size: [7, 0.7, 2] },
     { type: 'traffic_light', pos: [0, 2.5, -274], width: span(12.5), cycle: [2.2, 0.9, 2.8], offset: 0.5 },
     { type: 'sweeper', pos: [0, 2.5, -284], length: span(12.5), height: 0.7, speed: 2.1 },
-    { type: 'finish', pos: [0, 2.5, -297], width: 12.5 },
+
+    // Finale: plaza, then the Philadelphia Museum of Art steps (3 flights of
+    // 10, rising 9 m over z -318 .. -343.8) to the terrace and finish gate.
+    { type: 'platform', pos: [0, 2, -311], size: [20, 1, 14], surface: 'plaza' },
+    { type: 'grand_stairs', pos: [0, 2.5, -318], width: 18, flights: 3, steps: 10, tread: 0.7, riser: 0.3, landing: 2.4 },
+    { type: 'platform', pos: [0, 6.5, -358.8], size: [24, 10, 30], surface: 'plaza' },
+    { type: 'finish', pos: [0, 11.5, -347], width: 16 },
+    { type: 'museum', pos: [0, 11.5, -376] },
   ],
 };
