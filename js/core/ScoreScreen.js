@@ -1,28 +1,30 @@
 import { scoreRun } from './Scoring.js';
 import { formatTime } from './GameState.js';
+import { cleanName } from './Leaderboard.js';
+
+const DEFAULT_PLAYER = 'Rider';
 
 /**
  * ScoreScreen
- * DOM side of scoring: the score breakdown on the phase-complete screen, the
- * first-time name prompt, and the leaderboard overlay (with "Change name").
+ * DOM side of scoring: the score breakdown on the phase-complete screen and
+ * the leaderboard overlay (with "Change name"). Finished runs are saved
+ * without asking for a name: the rider is the WordPress player when the host
+ * sends a profile, otherwise the current local name, otherwise "Rider".
  */
 export class ScoreScreen {
   /**
    * @param {import('./Leaderboard.js').Leaderboard} leaderboard
    * @param {{id: number, name: string}[]} phases  phase data, in PHASES order
+   * @param {{ playerName?: () => string | null }} [opts]  name from the host (WordPress), if any
    */
-  constructor(leaderboard, phases, { keysHeld = () => false } = {}) {
+  constructor(leaderboard, phases, { playerName = () => null } = {}) {
     this.board = leaderboard;
-    this.keysHeld = keysHeld;
+    this.playerName = playerName;
     this.phases = phases;
-    this.pending = null; // run waiting for a player name before it can be saved
     const $ = (id) => document.getElementById(id);
     this.el = {
       score: $('complete-score'),
       breakdown: $('score-breakdown'),
-      nameForm: $('name-form'),
-      nameLabel: $('name-form-label'),
-      nameInput: $('name-input'),
       saved: $('score-saved'),
       lbScreen: $('leaderboard-screen'),
       lbTable: $('leaderboard-table'),
@@ -32,15 +34,6 @@ export class ScoreScreen {
       renameForm: $('rename-form'),
       renameInput: $('rename-input'),
     };
-
-    this.el.nameForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!this.board.setPlayerName(this.el.nameInput.value)) return this.el.nameInput.focus();
-      this.el.nameInput.blur();
-      this.el.nameForm.classList.add('hidden');
-      if (this.pending) this._save(this.pending);
-      else this._showSavedLine(this._lastSave);
-    });
 
     this.el.btnChangeName.addEventListener('click', () => this._openRename());
     this.el.renameForm.addEventListener('submit', (e) => {
@@ -58,46 +51,33 @@ export class ScoreScreen {
     return !this.el.lbScreen.classList.contains('hidden');
   }
 
-  /** Score a finished run, render the breakdown, and save it (or ask for a name first). */
+  /** Score a finished run, render the breakdown, and save it to the local leaderboard. */
   showResult({ phase, time, deaths }) {
     const result = scoreRun({ time, deaths, parTime: phase.parTime, difficulty: phase.difficulty });
     this.el.score.textContent = String(result.score);
     this._renderBreakdown(result, phase, deaths);
     this.el.saved.classList.add('hidden');
-    this.el.nameForm.classList.add('hidden');
     this._lastSave = null;
 
-    const run = { phaseId: phase.id, score: result.score, time, deaths };
-    if (this.board.currentPlayer) {
-      this.pending = null;
-      this._save(run);
-    } else {
-      this.pending = run;
-      this.el.nameLabel.textContent = 'Enter your name to save this score';
-      this.el.nameInput.value = '';
-      this.el.nameForm.classList.remove('hidden');
-      this._focusWhenKeysReleased();
-    }
+    this._ensurePlayer();
+    this._save({ phaseId: phase.id, score: result.score, time, deaths });
     return result;
   }
 
-  /**
-   * The rider usually crosses the finish holding W; focusing the box right
-   * away would fill it with key repeats. Wait until every key is up.
-   */
-  _focusWhenKeysReleased() {
-    clearInterval(this._focusTimer);
-    this._focusTimer = setInterval(() => {
-      if (this.el.nameForm.classList.contains('hidden') || this.isLeaderboardOpen) return clearInterval(this._focusTimer);
-      if (this.keysHeld()) return;
-      clearInterval(this._focusTimer);
-      this.el.nameInput.focus();
-    }, 80);
+  /** Pick the rider name without asking: WordPress profile, then the current local name, then "Rider". */
+  _ensurePlayer() {
+    let hostName = null;
+    try {
+      hostName = cleanName(this.playerName() ?? '') || null;
+    } catch {
+      hostName = null;
+    }
+    const name = hostName ?? this.board.currentPlayer ?? DEFAULT_PLAYER;
+    if (name !== this.board.currentPlayer) this.board.setPlayerName(name);
   }
 
   _save(run) {
     const res = this.board.submit(run.phaseId, run);
-    this.pending = null;
     this._lastSave = res;
     this._showSavedLine(res);
   }
@@ -113,11 +93,7 @@ export class ScoreScreen {
       else msg = `${name}'s best here is still ${res.previousBest}.`;
       msg += ` Total ${res.total} · rank #${res.rank}`;
     }
-    const change = document.createElement('button');
-    change.type = 'button';
-    change.textContent = 'Not you?';
-    change.addEventListener('click', () => this.openLeaderboard({ rename: true }));
-    el.append(msg, change);
+    el.append(msg);
     el.classList.remove('hidden');
   }
 
@@ -161,7 +137,7 @@ export class ScoreScreen {
   closeLeaderboard() {
     this.el.lbScreen.classList.add('hidden');
     this.el.renameInput.blur();
-    // A rename from the "Not you?" link should update the line under the score.
+    // A rename from the leaderboard should update the line under the score.
     if (!this.el.saved.classList.contains('hidden')) this._showSavedLine(this._lastSave);
   }
 
@@ -180,7 +156,7 @@ export class ScoreScreen {
     t.textContent = '';
     this.el.lbEmpty.classList.toggle('hidden', rows.length > 0);
     t.classList.toggle('hidden', rows.length === 0);
-    this.el.lbPlayer.textContent = me ? `Riding as ${me}.` : 'No rider name yet. It is asked the first time you save a score.';
+    this.el.lbPlayer.textContent = me ? `Riding as ${me}.` : 'No rider name yet. Finish a world to get on the board.';
     this.el.btnChangeName.textContent = me ? 'Change name' : 'Set name';
     if (!rows.length) return;
 
