@@ -135,6 +135,72 @@ export class AudioManager {
   // drum, a snare roll, a cymbal crash and a generated hall reverb.
   // -------------------------------------------------------------------------
 
+  // -------------------------------------------------------------------------
+  // Victory music from a file (e.g. a phase's `finale.music` mp3). Fetched
+  // ahead of time with preloadTrack(); if the file is missing, still loading
+  // or can't be decoded, victory() falls back to the synthesised fanfare.
+  // -------------------------------------------------------------------------
+
+  /** Start downloading a music file so it is ready at the finish. Safe to call repeatedly. */
+  preloadTrack(url) {
+    if (!url) return;
+    this._tracks ??= new Map();
+    if (this._tracks.has(url)) return;
+    const entry = { bytes: null, buffer: null, failed: false };
+    this._tracks.set(url, entry);
+    fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((bytes) => (entry.bytes = bytes))
+      .catch((err) => {
+        entry.failed = true;
+        console.warn(`AudioManager: victory music "${url}" unavailable (${err.message}); using the built-in fanfare`);
+      });
+  }
+
+  /** Play the phase's victory music if it is ready, else the built-in fanfare. */
+  victory(url) {
+    if (!this.ctx || this.muted) return;
+    const entry = url ? this._tracks?.get(url) : null;
+    if (!entry || entry.failed || (!entry.bytes && !entry.buffer)) {
+      this.fanfare();
+      return;
+    }
+    this.stopFanfare();
+    const token = (this._victoryToken = Symbol('victory'));
+    const play = (buffer) => {
+      if (this._victoryToken !== token) return; // reset/menu happened meanwhile
+      const bus = this.ctx.createGain();
+      bus.gain.value = 1;
+      bus.connect(this.master);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(bus);
+      src.start();
+      src.onended = () => bus.disconnect();
+      // A muted stand-in for the reverb send keeps stopFanfare() uniform.
+      this._fanfareBus = { bus, wet: this.ctx.createGain(), src };
+    };
+    if (entry.buffer) {
+      play(entry.buffer);
+      return;
+    }
+    // decodeAudioData detaches the bytes, so decode a copy and cache the result.
+    this.ctx
+      .decodeAudioData(entry.bytes.slice(0))
+      .then((buffer) => {
+        entry.buffer = buffer;
+        play(buffer);
+      })
+      .catch((err) => {
+        entry.failed = true;
+        console.warn(`AudioManager: could not decode "${url}" (${err?.message ?? err}); using the built-in fanfare`);
+        if (this._victoryToken === token) this.fanfare();
+      });
+  }
+
   /** Play the victory fanfare (about 8 s). Calling again restarts it. */
   fanfare() {
     if (!this.ctx || this.muted) return;
@@ -188,6 +254,7 @@ export class AudioManager {
 
   /** Fade out a fanfare that is still ringing (e.g. on restart / menu). */
   stopFanfare() {
+    this._victoryToken = null;
     const f = this._fanfareBus;
     if (!f || !this.ctx) return;
     const t = this.ctx.currentTime;
@@ -197,6 +264,11 @@ export class AudioManager {
       g.gain.linearRampToValueAtTime(0, t + 0.15);
     }
     setTimeout(() => {
+      try {
+        f.src?.stop();
+      } catch {
+        /* already ended */
+      }
       f.bus.disconnect();
       f.wet.disconnect();
     }, 300);
