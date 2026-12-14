@@ -28,6 +28,8 @@ export const phase02 = {
   difficulty: 'medium',
   parTime: 32, // seconds; ~a good run (~26 s, a red light or two) + 20%
   biome: 'philadelphia',
+  // Multiple-choice question at each checkpoint (js/quiz/questions.js); answer right to ride on.
+  checkpointQuiz: true,
   spawnPoint: { x: 0, y: 0.6, z: 0 },
   spawnHeading: 0,
   fallThresholdY: -15,
