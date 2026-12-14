@@ -172,6 +172,8 @@ export const BIOMES = {
       lantern: { color: 0xfff1c4, emissive: 0xffc861, emissiveIntensity: 2.2, roughness: 0.3 },
       street: { color: 0x2b2a2c, roughness: 1.0 },
       ramp: { color: 0xc27a3a, roughness: 0.85 }, // plywood construction ramp
+      museum: { color: 0xd8b98c, roughness: 0.8 }, // warm buff stone of the Art Museum
+      museumRoof: { color: 0x2f6d9e, roughness: 0.45, metalness: 0.2 }, // blue glazed tiles
     },
     decorate(group, bounds, materials, obstacles = []) {
       const rand = seededRandom(1682); // the year Philadelphia was founded
@@ -192,7 +194,9 @@ export const BIOMES = {
         parts[key].push(dummy.matrix.clone());
       };
 
-      const blocks = obstacles.filter((o) => o.kind === 'platform');
+      // Rowhouses line street blocks only, not stone plazas (e.g. the museum terrace).
+      const blocks = obstacles.filter((o) => o.kind === 'platform' && o.segment?.surface !== 'plaza');
+      const museum = obstacles.find((o) => o.kind === 'museum');
       const FLOOR = 3.1;
       const DEPTH = 12;
       const BASE = -42;
@@ -288,6 +292,8 @@ export const BIOMES = {
         const p = scatterPoint(rand, bounds, 30, 90);
         const h = 25 + rand() * 70;
         const wd = 10 + rand() * 14;
+        // Keep the museum's hill clear of towers.
+        if (museum && p.z < museum.collider.max.z + 30 && Math.abs(p.x - museum.collider.getCenter(new THREE.Vector3()).x) < 75) continue;
         const t = new THREE.Mesh(box, rand() < 0.5 ? materials.kerb : materials.brickDark);
         t.scale.set(wd, h, wd);
         t.position.set(p.x, BASE + h / 2, p.z);

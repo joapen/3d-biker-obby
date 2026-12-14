@@ -234,6 +234,7 @@ export class Biker {
     this.pitch = 0;
     this.airPitch = 0;
     this.root.rotation.set(0, heading, 0);
+    this.rider.visible = true; // back on the bike after a finish celebration
     this.pitchGroup.rotation.set(0, 0, 0);
     this.leanGroup.rotation.set(0, 0, 0);
     this.root.position.copy(this.position);
