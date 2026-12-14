@@ -29,13 +29,16 @@ Keep the codebase strictly modular so future prompts can add new phases and biom
     ├── core/
     │   ├── InputManager.js # Keyboard (WASD / Arrows / Space / R) & state buffering (coyote time, jump buffer)
     │   ├── CameraRig.js    # Smooth third-person spring-arm camera with dynamic FOV based on speed
-    │   └── GameState.js    # State machine (MENU, PLAYING, PAUSED, LEVEL_COMPLETE, GAME_OVER), checkpoints
+    │   ├── GameState.js    # State machine (MENU, PLAYING, PAUSED, QUIZ, LEVEL_COMPLETE, GAME_OVER), checkpoints
+    │   └── QuizManager.js  # Checkpoint quiz overlay: 3 shuffled answers above the question, no repeats per run
     ├── entities/
     │   └── Biker.js        # Procedural 3D Bike + Rider mesh, wheel spin, leaning, arcade physics & raycast ground detection
     ├── world/
     │   ├── BiomeFactory.js # Theme definitions (colors, lighting, fog, skybox, materials) -> 'base', 'street', 'forest', 'desert'
     │   ├── ObstacleFactory.js # Modular builders for platforms, ramps, lava, spikes, moving platforms, spinners
     │   └── PhaseManager.js # Loads/unloads level JSON/data blueprints, tracks checkpoints & finish line
+    ├── quiz/
+    │   └── questions.js    # 100-question bank for ages 10-11 ({ category, q, answers: [correct, wrong, wrong] })
     └── phases/
         ├── phase01_base.js # First playable test course utilizing all base mechanics & obstacles
         └── phase02_philadelphia.js # Medium one-way street course: 'philadelphia' biome + traffic lights
@@ -104,6 +107,7 @@ export const phase01 = {
   difficulty: "easy",          // 'easy' | 'medium' | 'hard', shown as a HUD badge; score multiplier 1.0 / 1.5 / 2.0
   parTime: 36,                 // seconds (a good run + ~20%); 2 points per second under par, max 100
   biome: "default",
+  checkpointQuiz: true,        // optional: ask a multiple-choice question at each checkpoint
   spawnPoint: { x: 0, y: 2, z: 0 },
   fallThresholdY: -15,
   segments: [

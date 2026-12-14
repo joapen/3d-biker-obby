@@ -1,0 +1,123 @@
+/**
+ * Checkpoint quiz question bank (ages 10-11).
+ *
+ * Each entry: { category, q, answers: [correct, wrong, wrong] }.
+ * The FIRST answer is always the correct one; QuizManager shuffles the order
+ * before showing them, so authors never need to think about positions.
+ *
+ * Keep every question factual and unambiguous: exactly one answer must be
+ * right. To add questions, append entries here; nothing else needs to change.
+ */
+export const QUESTIONS = [
+  // ---------------- Math (24) ----------------
+  { category: 'Math', q: 'Solve 4 × 8', answers: ['32', '35', '24'] },
+  { category: 'Math', q: 'Solve 7 × 6', answers: ['42', '36', '48'] },
+  { category: 'Math', q: 'Solve 9 × 9', answers: ['81', '72', '99'] },
+  { category: 'Math', q: 'Solve 12 × 11', answers: ['132', '121', '142'] },
+  { category: 'Math', q: 'Solve 144 ÷ 12', answers: ['12', '14', '11'] },
+  { category: 'Math', q: 'Solve 56 ÷ 7', answers: ['8', '7', '9'] },
+  { category: 'Math', q: 'Solve 25 + 38', answers: ['63', '53', '73'] },
+  { category: 'Math', q: 'Solve 100 − 37', answers: ['63', '73', '67'] },
+  { category: 'Math', q: 'What is half of 90?', answers: ['45', '40', '50'] },
+  { category: 'Math', q: 'What is 10% of 200?', answers: ['20', '10', '2'] },
+  { category: 'Math', q: 'Which fraction is equal to one half?', answers: ['3/6', '2/5', '3/5'] },
+  { category: 'Math', q: 'What is 1/4 written as a decimal?', answers: ['0.25', '0.4', '0.14'] },
+  { category: 'Math', q: 'Solve 0.5 + 0.25', answers: ['0.75', '0.55', '0.30'] },
+  { category: 'Math', q: 'How many sides does a hexagon have?', answers: ['6', '5', '8'] },
+  { category: 'Math', q: 'How many degrees are in a right angle?', answers: ['90°', '180°', '45°'] },
+  { category: 'Math', q: 'The three angles of a triangle add up to…', answers: ['180°', '360°', '90°'] },
+  { category: 'Math', q: 'What is the perimeter of a square with 5 cm sides?', answers: ['20 cm', '25 cm', '10 cm'] },
+  { category: 'Math', q: 'What is the area of a rectangle 6 cm long and 4 cm wide?', answers: ['24 cm²', '20 cm²', '10 cm²'] },
+  { category: 'Math', q: 'Which of these numbers is prime?', answers: ['13', '15', '21'] },
+  { category: 'Math', q: 'What is 3 squared (3²)?', answers: ['9', '6', '8'] },
+  { category: 'Math', q: 'Round 467 to the nearest hundred', answers: ['500', '400', '470'] },
+  { category: 'Math', q: 'How many minutes are in 2 hours?', answers: ['120', '100', '200'] },
+  { category: 'Math', q: 'What is the value of the 7 in 3,724?', answers: ['700', '70', '7'] },
+  { category: 'Math', q: 'Solve for x: x + 7 = 15', answers: ['8', '22', '7'] },
+
+  // ---------------- Science (24) ----------------
+  { category: 'Science', q: 'What is the chemical symbol for Hydrogen?', answers: ['H', 'Hy', 'Hd'] },
+  { category: 'Science', q: 'What is the chemical symbol for Oxygen?', answers: ['O', 'Ox', 'Og'] },
+  { category: 'Science', q: 'What is H₂O better known as?', answers: ['Water', 'Salt', 'Sugar'] },
+  { category: 'Science', q: 'Which planet is closest to the Sun?', answers: ['Mercury', 'Venus', 'Mars'] },
+  { category: 'Science', q: 'Which is the largest planet in our solar system?', answers: ['Jupiter', 'Saturn', 'Earth'] },
+  { category: 'Science', q: 'What is the star at the centre of our solar system?', answers: ['The Sun', 'The North Star', 'Sirius'] },
+  { category: 'Science', q: "What is Earth's natural satellite?", answers: ['The Moon', 'The Sun', 'Mars'] },
+  { category: 'Science', q: 'Which gas do plants take in from the air to make food?', answers: ['Carbon dioxide', 'Oxygen', 'Helium'] },
+  { category: 'Science', q: 'Which gas makes up most of the air we breathe?', answers: ['Nitrogen', 'Oxygen', 'Carbon dioxide'] },
+  { category: 'Science', q: 'At sea level, pure water boils at…', answers: ['100 °C', '50 °C', '200 °C'] },
+  { category: 'Science', q: 'Pure water freezes at…', answers: ['0 °C', '10 °C', '−10 °C'] },
+  { category: 'Science', q: 'Which state of matter keeps its own shape?', answers: ['Solid', 'Liquid', 'Gas'] },
+  { category: 'Science', q: 'Which organ pumps blood around the body?', answers: ['Heart', 'Lungs', 'Liver'] },
+  { category: 'Science', q: 'How many bones does an adult human have?', answers: ['206', '106', '306'] },
+  { category: 'Science', q: 'Which force pulls objects down towards the Earth?', answers: ['Gravity', 'Magnetism', 'Friction'] },
+  { category: 'Science', q: 'Which of these animals is a mammal?', answers: ['Dolphin', 'Shark', 'Octopus'] },
+  { category: 'Science', q: 'How many legs does an insect have?', answers: ['6', '8', '4'] },
+  { category: 'Science', q: 'How many legs does a spider have?', answers: ['8', '6', '10'] },
+  { category: 'Science', q: 'What do caterpillars turn into?', answers: ['Butterflies or moths', 'Beetles', 'Spiders'] },
+  { category: 'Science', q: 'Which part of a plant takes in water from the soil?', answers: ['Roots', 'Petals', 'Leaves'] },
+  { category: 'Science', q: 'Which material is attracted to a magnet?', answers: ['Iron', 'Plastic', 'Glass'] },
+  { category: 'Science', q: 'Which of these is a renewable energy source?', answers: ['Wind', 'Coal', 'Oil'] },
+  { category: 'Science', q: 'Animals that eat only plants are called…', answers: ['Herbivores', 'Carnivores', 'Omnivores'] },
+  { category: 'Science', q: 'Sound cannot travel through…', answers: ['Empty space (a vacuum)', 'Water', 'Steel'] },
+
+  // ---------------- Geography (17) ----------------
+  { category: 'Geography', q: 'What is the capital of France?', answers: ['Paris', 'Lyon', 'Marseille'] },
+  { category: 'Geography', q: 'What is the capital of Spain?', answers: ['Madrid', 'Barcelona', 'Seville'] },
+  { category: 'Geography', q: 'What is the capital of Italy?', answers: ['Rome', 'Milan', 'Venice'] },
+  { category: 'Geography', q: 'What is the capital of Japan?', answers: ['Tokyo', 'Kyoto', 'Osaka'] },
+  { category: 'Geography', q: 'What is the capital of Australia?', answers: ['Canberra', 'Sydney', 'Melbourne'] },
+  { category: 'Geography', q: 'What is the capital of the United States?', answers: ['Washington, D.C.', 'New York City', 'Los Angeles'] },
+  { category: 'Geography', q: 'Which is the largest ocean on Earth?', answers: ['Pacific', 'Atlantic', 'Indian'] },
+  { category: 'Geography', q: 'How many continents are there?', answers: ['7', '5', '9'] },
+  { category: 'Geography', q: 'Which is the coldest continent?', answers: ['Antarctica', 'Europe', 'Asia'] },
+  { category: 'Geography', q: 'Which is the tallest mountain above sea level?', answers: ['Mount Everest', 'Kilimanjaro', 'Mont Blanc'] },
+  { category: 'Geography', q: 'Which is the largest hot desert in the world?', answers: ['Sahara', 'Gobi', 'Atacama'] },
+  { category: 'Geography', q: 'Which river flows through Egypt?', answers: ['Nile', 'Amazon', 'Thames'] },
+  { category: 'Geography', q: 'On which continent is Kenya?', answers: ['Africa', 'Asia', 'South America'] },
+  { category: 'Geography', q: 'Which country is shaped like a boot?', answers: ['Italy', 'Greece', 'Portugal'] },
+  { category: 'Geography', q: 'Which is the largest country by area?', answers: ['Russia', 'Canada', 'China'] },
+  { category: 'Geography', q: 'Which imaginary line divides the Earth into Northern and Southern halves?', answers: ['The Equator', 'The Prime Meridian', 'The Tropic of Cancer'] },
+  { category: 'Geography', q: 'The Canary Islands belong to which country?', answers: ['Spain', 'Portugal', 'Italy'] },
+
+  // ---------------- History (14) ----------------
+  { category: 'History', q: 'Which explorer reached America in 1492?', answers: ['Christopher Columbus (Colón)', 'Winston Churchill', 'Nikola Tesla'] },
+  { category: 'History', q: 'Who was the first person to walk on the Moon?', answers: ['Neil Armstrong', 'Buzz Aldrin', 'Yuri Gagarin'] },
+  { category: 'History', q: 'In which year did people first land on the Moon?', answers: ['1969', '1959', '1979'] },
+  { category: 'History', q: 'Who was the first person to travel into space?', answers: ['Yuri Gagarin', 'Neil Armstrong', 'Isaac Newton'] },
+  { category: 'History', q: 'Which ancient people built the pyramids of Giza?', answers: ['The Egyptians', 'The Romans', 'The Vikings'] },
+  { category: 'History', q: 'Julius Caesar was a leader of ancient…', answers: ['Rome', 'Greece', 'China'] },
+  { category: 'History', q: 'The ancient Olympic Games began in…', answers: ['Greece', 'Egypt', 'Rome'] },
+  { category: 'History', q: 'In which country is the Great Wall?', answers: ['China', 'India', 'Mexico'] },
+  { category: 'History', q: 'Which civilisation built Machu Picchu?', answers: ['The Incas', 'The Aztecs', 'The Vikings'] },
+  { category: 'History', q: 'Who was the first President of the United States?', answers: ['George Washington', 'Abraham Lincoln', 'Thomas Jefferson'] },
+  { category: 'History', q: 'In which year did the Titanic sink?', answers: ['1912', '1812', '1952'] },
+  { category: 'History', q: 'Who discovered penicillin?', answers: ['Alexander Fleming', 'Louis Pasteur', 'Charles Darwin'] },
+  { category: 'History', q: 'Marie Curie is famous for her research on…', answers: ['Radioactivity', 'Dinosaurs', 'Volcanoes'] },
+  { category: 'History', q: 'Who came up with the theory of relativity?', answers: ['Albert Einstein', 'Isaac Newton', 'Galileo Galilei'] },
+
+  // ---------------- Language (12) ----------------
+  { category: 'Language', q: 'What is the plural of "mouse"?', answers: ['mice', 'mouses', 'meese'] },
+  { category: 'Language', q: 'What is the past tense of "go"?', answers: ['went', 'goed', 'goes'] },
+  { category: 'Language', q: 'Which of these words is a verb?', answers: ['run', 'happy', 'table'] },
+  { category: 'Language', q: 'Which of these words is an adjective?', answers: ['bright', 'quickly', 'jump'] },
+  { category: 'Language', q: 'Which of these words is a noun?', answers: ['elephant', 'slowly', 'beautiful'] },
+  { category: 'Language', q: 'What is the opposite of "ancient"?', answers: ['modern', 'old', 'broken'] },
+  { category: 'Language', q: 'Which word means the same as "huge"?', answers: ['enormous', 'tiny', 'narrow'] },
+  { category: 'Language', q: 'Which word is spelled correctly?', answers: ['necessary', 'neccessary', 'necesary'] },
+  { category: 'Language', q: 'Words that sound the same but mean different things (like "sea" and "see") are…', answers: ['homophones', 'antonyms', 'synonyms'] },
+  { category: 'Language', q: 'Which punctuation mark ends a question?', answers: ['Question mark (?)', 'Exclamation mark (!)', 'Full stop (.)'] },
+  { category: 'Language', q: 'Which word rhymes with "light"?', answers: ['kite', 'lift', 'late'] },
+  { category: 'Language', q: 'Complete: "She ___ to school every day."', answers: ['walks', 'walk', 'walking'] },
+
+  // ---------------- Arts, culture & everyday knowledge (9) ----------------
+  { category: 'Arts', q: 'Who painted the Mona Lisa?', answers: ['Leonardo da Vinci', 'Pablo Picasso', 'Vincent van Gogh'] },
+  { category: 'Arts', q: 'Who wrote "Don Quixote"?', answers: ['Miguel de Cervantes', 'William Shakespeare', 'Charles Dickens'] },
+  { category: 'Arts', q: 'Who wrote "Romeo and Juliet"?', answers: ['William Shakespeare', 'Charles Dickens', 'Mark Twain'] },
+  { category: 'Arts', q: 'Mixing blue and yellow paint makes…', answers: ['Green', 'Purple', 'Orange'] },
+  { category: 'Arts', q: 'How many strings does a standard guitar have?', answers: ['6', '4', '8'] },
+  { category: 'Arts', q: 'How many keys does a standard piano have?', answers: ['88', '76', '100'] },
+  { category: 'General', q: 'How many players per team are on the pitch in a football (soccer) match?', answers: ['11', '9', '15'] },
+  { category: 'General', q: 'How many rings are on the Olympic flag?', answers: ['5', '4', '6'] },
+  { category: 'General', q: 'How many days are in a leap year?', answers: ['366', '365', '364'] },
+];

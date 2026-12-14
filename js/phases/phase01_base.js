@@ -28,6 +28,8 @@ export const phase01 = {
   difficulty: 'easy', // 'easy' | 'medium' | 'hard' (HUD badge + score multiplier)
   parTime: 36, // seconds; ~a good run (~30 s) + 20%. Each second under par = 2 points.
   biome: 'default',
+  // Multiple-choice question at each checkpoint (js/quiz/questions.js); answer right to ride on.
+  checkpointQuiz: true,
   spawnPoint: { x: 0, y: 0.6, z: 0 },
   spawnHeading: 0,
   fallThresholdY: -15,
