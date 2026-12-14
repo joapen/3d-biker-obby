@@ -51,9 +51,10 @@ const phases = new PhaseManager(scene);
 const biker = new Biker(scene);
 const cameraRig = new CameraRig(camera, { maxSpeed: biker.cfg.maxSpeed });
 const leaderboard = new Leaderboard();
-const scoreScreen = new ScoreScreen(leaderboard, PHASES, { keysHeld: () => input.held.size > 0 });
 // Progress + WordPress plugin bridge (reportRun / saveData / loadData), localStorage fallback.
 const progress = new Progress(PHASES);
+// No name prompt: the WordPress player (when the host sends a profile) names the local leaderboard row.
+const scoreScreen = new ScoreScreen(leaderboard, PHASES, { playerName: () => progress.playerName });
 
 const RESPAWN_DELAY = { hazard: 1.0, lava: 1.0, fall: 0.6 };
 let respawnTimer = -1;

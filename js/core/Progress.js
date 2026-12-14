@@ -56,6 +56,14 @@ export class Progress {
     return !!(this.embedded && this.sdk);
   }
 
+  /** The WordPress player's name from the host's profile, or null. */
+  get playerName() {
+    const p = this.profile;
+    if (!p || typeof p !== 'object') return null;
+    const name = p.displayName ?? p.display_name ?? p.name ?? p.username ?? p.user_login ?? null;
+    return typeof name === 'string' && name.trim() ? name.trim() : null;
+  }
+
   onChange(fn) {
     this._listeners.push(fn);
   }

@@ -60,7 +60,7 @@ score = round((100 finish + time bonus + no-wipeout bonus − wipeout penalty) �
 - **No-wipeout bonus:** +25 for a clean run.
 - **Difficulty:** easy ×1.0, medium ×1.5, hard ×2.0.
 
-Par times: Proving Grounds 36 s, Philadelphia 32 s. The phase-complete screen shows the breakdown. Scores are kept in a local leaderboard (`localStorage`, this browser only): your total is the sum of your best score on each world. The game asks for a rider name the first time you save, and *Leaderboard → Change name* renames you. Logic lives in `js/core/Scoring.js`, `Leaderboard.js` and `ScoreScreen.js`.
+Par times: Proving Grounds 36 s, Philadelphia 32 s. The phase-complete screen shows the breakdown. Scores are kept in a local leaderboard (`localStorage`, this browser only): your total is the sum of your best score on each world. Finished runs are saved without a name prompt: inside the WordPress plugin the run is reported with the WordPress player's identity, and the local row uses the WordPress profile name when the host sends one (otherwise "Rider"). *Leaderboard → Change name* renames the local row. Logic lives in `js/core/Scoring.js`, `Leaderboard.js` and `ScoreScreen.js`.
 
 ## Extending
 
