@@ -12,6 +12,7 @@ import { Hud } from './core/Hud.js';
 import { Leaderboard } from './core/Leaderboard.js';
 import { ScoreScreen } from './core/ScoreScreen.js';
 import { Progress } from './core/Progress.js';
+import { QuizManager } from './core/QuizManager.js';
 import { Biker } from './entities/Biker.js';
 import { PhaseManager, PHASES } from './world/PhaseManager.js';
 import { BIOMES } from './world/BiomeFactory.js';
@@ -56,6 +57,17 @@ const progress = new Progress(PHASES);
 // No name prompt: the WordPress player (when the host sends a profile) names the local leaderboard row.
 const scoreScreen = new ScoreScreen(leaderboard, PHASES, { playerName: () => progress.playerName });
 
+// Checkpoint quiz (phases with `checkpointQuiz: true`): a right answer puts the
+// rider back on the bike at the checkpoint, a wrong one shows another question.
+const quiz = new QuizManager({
+  onCorrect: () => {
+    audio.checkpoint();
+    respawn(); // restart from a standstill at the checkpoint just reached
+    gameState.setState(STATES.PLAYING);
+  },
+  onWrong: () => audio.crash(),
+});
+
 const RESPAWN_DELAY = { hazard: 1.0, lava: 1.0, fall: 0.6 };
 let respawnTimer = -1;
 let airTime = 0;
@@ -69,6 +81,7 @@ function startPhase(index) {
 }
 
 function resetRun() {
+  quiz.resetRun();
   phases.restart();
   const spawn = phases.spawn;
   gameState.resetRun(spawn.position, spawn.heading);
@@ -208,7 +221,12 @@ function updatePlaying(dt) {
         break;
       case 'checkpoint':
         ev.obstacle.activate();
-        gameState.setCheckpoint(ev.obstacle.order, ev.obstacle.respawnPoint, ev.obstacle.heading);
+        if (gameState.setCheckpoint(ev.obstacle.order, ev.obstacle.respawnPoint, ev.obstacle.heading)
+            && phases.current.checkpointQuiz) {
+          gameState.setState(STATES.QUIZ);
+          quiz.open();
+          return; // world stays frozen until the question is answered
+        }
         break;
       case 'boost':
         if (biker.boostTimer <= 0.9) {
@@ -280,4 +298,4 @@ progress.load(); // async; never rejects, falls back to local progress
 frame();
 
 // Handy for debugging from the console.
-window.__game = { scene, leaderboard, scoreScreen, progress, biker, phases, gameState, input, cameraRig, startPhase, respawn };
+window.__game = { scene, quiz, leaderboard, scoreScreen, progress, biker, phases, gameState, input, cameraRig, startPhase, respawn };

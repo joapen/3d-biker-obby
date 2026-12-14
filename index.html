@@ -65,6 +65,19 @@
     </div>
   </div>
 
+  <!-- Checkpoint quiz (phases with checkpointQuiz: true): answers on top, question at the bottom -->
+  <div id="quiz-screen" class="quiz-overlay hidden" role="dialog" aria-labelledby="quiz-question">
+    <div class="quiz-stack">
+      <div id="quiz-feedback" class="quiz-feedback" aria-live="polite"></div>
+      <div id="quiz-answers" class="quiz-answers"></div>
+      <div class="quiz-question-box">
+        <span class="hud-label">Checkpoint challenge · <span id="quiz-category"></span></span>
+        <div id="quiz-question" class="quiz-question"></div>
+        <small class="quiz-hint">Click an answer or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></small>
+      </div>
+    </div>
+  </div>
+
   <!-- Pause screen -->
   <div id="pause-screen" class="overlay hidden">
     <div class="panel">
