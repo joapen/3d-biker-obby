@@ -79,7 +79,7 @@ let celebration = null; // { t, dismountAt }
 
 function startCelebration() {
   celebration = { t: 0, dismountAt: -1 };
-  audio.fanfare();
+  audio.victory(phases.current.finale?.music);
   hud.toast(phases.current.finale?.message ?? 'Champion!', 'cool', 3200);
   gameState.setState(STATES.CELEBRATING);
 }
@@ -119,6 +119,7 @@ let runDistance = 0; // metres ridden this run, reported to the plugin as distan
 
 function startPhase(index) {
   const phase = phases.load(index);
+  audio.preloadTrack(phase.finale?.music); // optional victory music file
   hud.setPhase(phase);
   hud.setSelectedWorld(index);
   resetRun();

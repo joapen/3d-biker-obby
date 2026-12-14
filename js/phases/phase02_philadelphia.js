@@ -19,7 +19,7 @@
  *  7. Latona St. checkpoint -> spikes, light + fast sweeper
  *  8. Finale: across the plaza and up the three flights of the Art Museum
  *     steps; the finish gate is at the top. Crossing it plays a victory scene
- *     (rider jumps with arms raised, camera circles, original fanfare).
+ *     (rider jumps with arms raised, camera circles, victory music).
  */
 const SIDEWALK = 2.5;
 /** Full blocked width for a road of width `w`: road plus both sidewalks. */
@@ -36,7 +36,9 @@ export const phase02 = {
   spawnPoint: { x: 0, y: 0.6, z: 0 },
   spawnHeading: 0,
   fallThresholdY: -15,
-  finale: { celebration: true, message: 'Top of the steps!' },
+  // Victory music: the owner's own mp3, uploaded to the server next to the game
+  // (kept out of git). If it is missing, the built-in synthesised fanfare plays.
+  finale: { celebration: true, message: 'Top of the steps!', music: 'assets/audio/here-come-the-sixers.mp3' },
   segments: [
     // Block 1 (z 5 .. -45, top 0.5, road 12.5)
     { type: 'platform', pos: [0, 0, -20], size: [12.5, 1, 50] },

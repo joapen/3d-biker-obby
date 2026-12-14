@@ -43,7 +43,7 @@ js/phases/phase02_philadelphia.js  "Philadelphia" one-way street course (medium)
 Pick a world on the start screen (or press *Next phase* after finishing one). *Change world* in the pause and phase-complete menus returns to the picker.
 
 - **Proving Grounds** (easy): clean test track that teaches every mechanic.
-- **Philadelphia** (medium): a one-way street between red-brick rowhouses, with sidewalks, spikes, sweepers and traffic lights. Checkpoints carry South St., Broad St. and Latona St. street signs. The course ends by climbing the Philadelphia Museum of Art steps: at the top the rider hops off and jumps with arms raised while the camera circles and an original victory fanfare plays (Enter skips to the results).
+- **Philadelphia** (medium): a one-way street between red-brick rowhouses, with sidewalks, spikes, sweepers and traffic lights. Checkpoints carry South St., Broad St. and Latona St. street signs. The course ends by climbing the Philadelphia Museum of Art steps: at the top the rider hops off and jumps with arms raised while the camera circles and the victory music plays (Enter skips to the results). The music is `assets/audio/here-come-the-sixers.mp3`, which is not in git: upload it to the server next to the game. If it is missing, an original synthesised fanfare plays instead.
 
 **Traffic light** (`traffic_light`): cycles green, yellow, red on a timer. On red a glowing barrier fills the stop line and touching it is a wipeout; yellow flashes the barrier as a warning but is still safe.
 

@@ -105,7 +105,7 @@ Landmark pieces (used by the Philadelphia finale):
 
 `platform` accepts `surface: 'plaza'` for stone paving with no road markings, sidewalks or rowhouses.
 
-A phase may set `finale: { celebration: true, message }`: crossing the finish enters the `CELEBRATING` state, the bike rolls to a stop, the rider (`Champion.js`) jumps with arms raised, the camera orbits and `AudioManager.fanfare()` plays an original synthesised brass fanfare before `LEVEL_COMPLETE`. Never copy or imitate copyrighted film music or characters for these scenes.
+A phase may set `finale: { celebration: true, message }`: crossing the finish enters the `CELEBRATING` state, the bike rolls to a stop, the rider (`Champion.js`) jumps with arms raised, the camera orbits and `AudioManager.victory(finale.music)` plays the phase's music file (preloaded on phase load; licensed files live in `assets/audio/`, are git-ignored and uploaded to the server by hand), falling back to the original synthesised `fanfare()` if the file is missing, before `LEVEL_COMPLETE`. Never copy or imitate copyrighted film music or characters for these scenes.
 
 ### C. Phase Data Schema (`phases/phase01_base.js`)
 Levels must be declarative data structures so new phases can be authored rapidly:
