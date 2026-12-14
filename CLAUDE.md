@@ -107,7 +107,7 @@ export const phase01 = {
   difficulty: "easy",          // 'easy' | 'medium' | 'hard', shown as a HUD badge; score multiplier 1.0 / 1.5 / 2.0
   parTime: 36,                 // seconds (a good run + ~20%); 2 points per second under par, max 100
   biome: "default",
-  checkpointQuiz: true,        // optional: ask a multiple-choice question at each checkpoint
+  checkpointQuiz: true,        // optional: ask a multiple-choice question at each checkpoint (phases 1 and 2)
   spawnPoint: { x: 0, y: 2, z: 0 },
   fallThresholdY: -15,
   segments: [
