@@ -63,6 +63,8 @@ export class GameState {
   /** Reset everything tied to a single attempt at a phase. */
   resetRun(spawn = { x: 0, y: 2, z: 0 }, heading = 0) {
     this.deaths = 0;
+    this.quizCorrect = 0; // checkpoint-quiz answers this run (see Scoring.js)
+    this.quizWrong = 0;
     this.runTime = 0;
     this.spawnPoint = { position: { ...spawn }, heading };
     this.activeCheckpoint = this.spawnPoint;

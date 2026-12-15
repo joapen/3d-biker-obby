@@ -52,10 +52,10 @@ export class ScoreScreen {
   }
 
   /** Score a finished run, render the breakdown, and save it to the local leaderboard. */
-  showResult({ phase, time, deaths }) {
-    const result = scoreRun({ time, deaths, parTime: phase.parTime, difficulty: phase.difficulty });
+  showResult({ phase, time, deaths, quizCorrect = 0, quizWrong = 0 }) {
+    const result = scoreRun({ time, deaths, parTime: phase.parTime, difficulty: phase.difficulty, quizCorrect, quizWrong });
     this.el.score.textContent = String(result.score);
-    this._renderBreakdown(result, phase, deaths);
+    this._renderBreakdown(result, phase, deaths, { quizCorrect, quizWrong });
     this.el.saved.classList.add('hidden');
     this._lastSave = null;
 
@@ -97,7 +97,7 @@ export class ScoreScreen {
     el.classList.remove('hidden');
   }
 
-  _renderBreakdown(r, phase, deaths) {
+  _renderBreakdown(r, phase, deaths, { quizCorrect = 0, quizWrong = 0 } = {}) {
     const t = this.el.breakdown;
     t.textContent = '';
     const row = (label, value, cls = '') => {
@@ -120,6 +120,10 @@ export class ScoreScreen {
     );
     if (r.cleanBonus) row('No wipeouts', `+${r.cleanBonus}`, 'pos');
     else row(`Wipeouts (${deaths} × 10, max 80)`, `−${r.wipeoutPenalty}`, 'neg');
+    if (phase.checkpointQuiz) {
+      row(`Quiz bonus (${quizCorrect} correct × 20)`, r.quizBonus > 0 ? `+${r.quizBonus}` : '0', r.quizBonus > 0 ? 'pos' : '');
+      if (quizWrong > 0) row(`Quiz misses (${quizWrong} × 10, max 40)`, `−${r.quizPenalty}`, 'neg');
+    }
     row(`Difficulty (${phase.difficulty ?? 'easy'})`, `× ${r.multiplier.toFixed(1)}`);
     row('Phase score', String(r.score), 'total');
   }

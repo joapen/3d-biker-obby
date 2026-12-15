@@ -47,6 +47,19 @@ export class Hud {
     };
     this._toastTimer = null;
     this._last = {};
+
+    // Quiz points chip, built here (not in index.html) so an older cached page still works.
+    const chip = document.createElement('div');
+    chip.className = 'hud-chip hidden';
+    chip.id = 'hud-quiz-chip';
+    const label = document.createElement('span');
+    label.className = 'hud-label';
+    label.textContent = 'Quiz';
+    this.el.quiz = document.createElement('span');
+    this.el.quiz.id = 'hud-quiz';
+    chip.append(label, ' ', this.el.quiz);
+    this.el.quizChip = chip;
+    document.querySelector('#hud .hud-top-right')?.append(chip);
   }
 
   showScreen(state) {
@@ -113,7 +126,15 @@ export class Hud {
     }
   }
 
-  update({ speed, speedRatio, runTime, deaths, checkpoint, checkpointTotal, nextTarget, boosting }) {
+  update({ speed, speedRatio, runTime, deaths, checkpoint, checkpointTotal, nextTarget, boosting, quizPoints = null }) {
+    const showQuiz = quizPoints !== null;
+    if (this._last.showQuiz !== showQuiz) {
+      this._last.showQuiz = showQuiz;
+      this.el.quizChip.classList.toggle('hidden', !showQuiz);
+    }
+    if (showQuiz) {
+      this._set('quiz', this.el.quiz, quizPoints > 0 ? `+${quizPoints}` : quizPoints < 0 ? `−${-quizPoints}` : '0');
+    }
     this._set('speed', this.el.speed, String(Math.round(Math.abs(speed) * 3.6)));
     this._set('time', this.el.time, formatTime(runTime));
     this._set('deaths', this.el.deaths, String(deaths));

@@ -121,8 +121,8 @@ export class Progress {
    *           score: number, time: number, deaths: number, distanceKm?: number }} run
    * @returns {{ isBest: boolean, previousBest: number | null }}
    */
-  recordFinish({ phase, score, time, deaths, distanceKm = 0 }) {
-    this.reportRun({ phase, score, time, deaths, distanceKm });
+  recordFinish({ phase, score, time, deaths, distanceKm = 0, quizCorrect, quizWrong }) {
+    this.reportRun({ phase, score, time, deaths, distanceKm, quizCorrect, quizWrong });
 
     const prev = this.data.bests[phase.id] ?? null;
     const isBest = !prev || score > prev.score;
@@ -140,7 +140,7 @@ export class Progress {
    * No-op outside the plugin's iframe. The payload is logged to the console
    * ("[BikerObby] reportRun") and kept on this.lastReport so it can be checked live.
    */
-  reportRun({ phase, score, time, deaths, distanceKm = 0 }) {
+  reportRun({ phase, score, time, deaths, distanceKm = 0, quizCorrect, quizWrong }) {
     const finalScore = Math.max(0, Math.round(Number(score) || 0));
     const payload = {
       distanceKm: round2(distanceKm, 3),
@@ -154,6 +154,7 @@ export class Progress {
         biome: phase.biome,
         difficulty: phase.difficulty ?? null,
         parTime: phase.parTime ?? null,
+        ...(phase.checkpointQuiz ? { quizCorrect: quizCorrect ?? 0, quizWrong: quizWrong ?? 0 } : {}),
       },
     };
     this.lastReport = { payload, sent: false };
