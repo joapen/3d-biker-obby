@@ -30,7 +30,8 @@ Keep the codebase strictly modular so future prompts can add new phases and biom
     │   ├── InputManager.js # Keyboard (WASD / Arrows / Space / R) & state buffering (coyote time, jump buffer)
     │   ├── CameraRig.js    # Smooth third-person spring-arm camera with dynamic FOV based on speed
     │   ├── GameState.js    # State machine (MENU, PLAYING, PAUSED, QUIZ, LEVEL_COMPLETE, GAME_OVER), checkpoints
-    │   └── QuizManager.js  # Checkpoint quiz overlay: 3 shuffled answers above the question, no repeats per run
+    │   ├── QuizManager.js  # Checkpoint quiz overlay: 3 shuffled answers above the question, no repeats per run
+    │   └── Voice.js        # Spoken Spanish wipeout lines per cause via browser speechSynthesis (es-ES voice, new line cancels old)
     ├── entities/
     │   ├── Biker.js        # Procedural 3D Bike + Rider mesh, wheel spin, leaning, arcade physics & raycast ground detection
     │   └── Champion.js     # The rider on foot: arms-raised jumping figure for finish celebrations

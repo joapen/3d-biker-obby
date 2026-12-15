@@ -8,6 +8,7 @@ import { InputManager } from './core/InputManager.js';
 import { GameState, STATES } from './core/GameState.js';
 import { CameraRig } from './core/CameraRig.js';
 import { AudioManager } from './core/AudioManager.js';
+import { Voice } from './core/Voice.js';
 import { Hud } from './core/Hud.js';
 import { Leaderboard } from './core/Leaderboard.js';
 import { ScoreScreen } from './core/ScoreScreen.js';
@@ -50,6 +51,7 @@ const input = new InputManager();
 const gameState = new GameState();
 const hud = new Hud();
 const audio = new AudioManager();
+const voice = new Voice(); // spoken Spanish wipeout lines (browser speech)
 const phases = new PhaseManager(scene);
 const biker = new Biker(scene);
 const champion = new Champion(scene); // the rider on foot, for finish celebrations
@@ -162,11 +164,12 @@ function wipeout(cause) {
   biker.crash(cause);
   gameState.registerDeath(cause);
   respawnTimer = RESPAWN_DELAY[cause] ?? 1.0;
+  voice.wipeout(cause);
   if (cause !== 'fall') {
     audio.crash();
     cameraRig.addShake(0.8);
   }
-  const msg = { fall: 'Fell off!', lava: 'Toasted!', red_light: 'Ran the red!' }[cause] ?? 'Wipeout!';
+  const msg = { fall: 'Fell off!', lava: 'Toasted!', spikes: 'Spiked!', sweeper: 'Swept!', red_light: 'Ran the red!' }[cause] ?? 'Wipeout!';
   hud.toast(msg, 'danger', 900);
 }
 
@@ -257,6 +260,7 @@ function updatePlaying(dt) {
 
   if (input.wasPressed('respawn')) {
     if (!biker.crashed) gameState.registerDeath('reset');
+    voice.wipeout('reset');
     respawn();
     return;
   }
@@ -277,7 +281,7 @@ function updatePlaying(dt) {
         wipeout('fall');
         break;
       case 'hazard':
-        wipeout({ lava: 'lava', traffic_light: 'red_light' }[ev.obstacle.kind] ?? 'hazard');
+        wipeout({ lava: 'lava', spikes: 'spikes', sweeper: 'sweeper', traffic_light: 'red_light' }[ev.obstacle.kind] ?? 'hazard');
         break;
       case 'checkpoint':
         ev.obstacle.activate();
@@ -373,4 +377,4 @@ progress.load(); // async; never rejects, falls back to local progress
 frame();
 
 // Handy for debugging from the console.
-window.__game = { scene, champion, audio, quiz, leaderboard, scoreScreen, progress, biker, phases, gameState, input, cameraRig, startPhase, respawn };
+window.__game = { scene, champion, audio, voice, quiz, leaderboard, scoreScreen, progress, biker, phases, gameState, input, cameraRig, startPhase, respawn };

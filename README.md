@@ -31,7 +31,7 @@ Then open the printed URL. three.js v0.170 loads from the jsDelivr CDN through t
 index.html               canvas, import map, HUD and menu overlays
 css/styles.css           HUD, speedometer, modals
 js/main.js               renderer, bloom, main loop, wiring
-js/core/                 InputManager, GameState, CameraRig, AudioManager, Hud
+js/core/                 InputManager, GameState, CameraRig, AudioManager, Voice, Hud
 js/entities/Biker.js     bike + rider model and arcade physics
 js/world/                BiomeFactory, ObstacleFactory, PhaseManager
 js/phases/phase01_base.js  "Proving Grounds" starter course (easy)
