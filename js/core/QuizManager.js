@@ -53,7 +53,8 @@ function ensureQuizDom() {
 }
 
 export class QuizManager {
-  constructor({ questions = QUESTIONS, onCorrect = () => {}, onWrong = () => {} } = {}) {
+  constructor({ questions = QUESTIONS, onCorrect = () => {}, onWrong = () => {}, onAnswer = () => '' } = {}) {
+    this.onAnswer = onAnswer; // (correct) => optional label such as '+20', shown in the feedback line
     this.questions = questions;
     this.onCorrect = onCorrect;
     this.onWrong = onWrong;
@@ -151,9 +152,10 @@ export class QuizManager {
     if (!opt) return;
     this.locked = true;
     const btn = this.el.answers.children[i];
+    const pts = this.onAnswer(opt.correct) || '';
     if (opt.correct) {
       btn.classList.add('correct');
-      this.el.feedback.textContent = 'Correct! Ride on!';
+      this.el.feedback.textContent = pts ? `Correct! ${pts} · Ride on!` : 'Correct! Ride on!';
       this.el.feedback.className = 'quiz-feedback good';
       this._timer = setTimeout(() => {
         this.close();
@@ -161,7 +163,7 @@ export class QuizManager {
       }, RIGHT_FLASH_MS);
     } else {
       btn.classList.add('wrong');
-      this.el.feedback.textContent = 'Not quite. Try another one!';
+      this.el.feedback.textContent = pts ? `Not quite. ${pts} · Try another one!` : 'Not quite. Try another one!';
       this.el.feedback.className = 'quiz-feedback bad';
       this.onWrong();
       this._timer = setTimeout(() => this._showNext(), WRONG_FLASH_MS);

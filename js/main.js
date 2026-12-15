@@ -13,6 +13,7 @@ import { Leaderboard } from './core/Leaderboard.js';
 import { ScoreScreen } from './core/ScoreScreen.js';
 import { Progress } from './core/Progress.js';
 import { QuizManager } from './core/QuizManager.js';
+import { quizAnswerPoints, quizRunPoints } from './core/Scoring.js';
 import { Biker } from './entities/Biker.js';
 import { Champion } from './entities/Champion.js';
 import { PhaseManager, PHASES } from './world/PhaseManager.js';
@@ -61,8 +62,19 @@ const scoreScreen = new ScoreScreen(leaderboard, PHASES, { playerName: () => pro
 
 // Checkpoint quiz (phases with `checkpointQuiz: true`): a right answer puts the
 // rider back on the bike at the checkpoint, a wrong one shows another question.
+const fmtPts = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '');
 const quiz = new QuizManager({
+  // Scores the answer (Scoring.js: +20 correct, −10 wrong, max −40 a run, × difficulty)
+  // and returns the label shown in the quiz feedback line.
+  onAnswer: (correct) => {
+    const pts = quizAnswerPoints(correct, gameState.quizWrong, phases.current?.difficulty);
+    if (correct) gameState.quizCorrect += 1;
+    else gameState.quizWrong += 1;
+    return fmtPts(pts);
+  },
   onCorrect: () => {
+    const pts = quizAnswerPoints(true, 0, phases.current?.difficulty);
+    hud.toast(`${fmtPts(pts)} Quiz bonus!`, 'cool', 1100);
     audio.checkpoint();
     respawn(); // restart from a standstill at the checkpoint just reached
     gameState.setState(STATES.PLAYING);
@@ -285,7 +297,13 @@ function updatePlaying(dt) {
         break;
       case 'finish':
         {
-          const run = { phase: phases.current, time: gameState.runTime, deaths: gameState.deaths };
+          const run = {
+            phase: phases.current,
+            time: gameState.runTime,
+            deaths: gameState.deaths,
+            quizCorrect: gameState.quizCorrect,
+            quizWrong: gameState.quizWrong,
+          };
           const result = scoreScreen.showResult(run);
           progress.recordFinish({ ...run, score: result.score, distanceKm: runDistance / 1000 });
         }
@@ -337,6 +355,9 @@ function frame() {
     checkpointTotal: phases.checkpointCount,
     nextTarget: phases.nextTarget(biker.position, gameState.checkpointIndex),
     boosting: biker.boostTimer > 0,
+    quizPoints: phases.current?.checkpointQuiz
+      ? quizRunPoints(gameState.quizCorrect, gameState.quizWrong, phases.current.difficulty)
+      : null,
   });
   audio.setEngine(speedRatio, input.throttle, gameState.is(STATES.PLAYING) && !biker.crashed);
 
