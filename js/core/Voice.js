@@ -6,9 +6,9 @@
  * Browsers without speechSynthesis simply stay silent.
  */
 export const WIPEOUT_LINES = {
-  fall: 'que te caes pollo asao',
-  lava: 'Pollo asao!',
-  spikes: 'pincha ehh, pollo!',
+  fall: 'que te caes ,pollo asaoo',
+  lava: 'Pollo asaoo!',
+  spikes: 'pincha eee, pollo!',
   sweeper: 'te pillaron pollo',
   red_light: 'Donde vas pollo asao',
   reset: 'te volviste a la salida pollo',
