@@ -6,12 +6,13 @@ import * as THREE from 'three';
  * stylised Giralda and cathedral on the skyline straight ahead (west, -Z).
  *
  * The street is themed by stretch, using the phase's checkpoints as borders:
- *   before checkpoint 1   'fc'     red-and-white bunting, flags, a stadium (generic
+ *   before checkpoint 1   'fc'     red-and-white bunting, flags, the stadium on the right (generic
  *                                  club colours only: no real crests or logos)
  *   checkpoint 1 .. 2     'santa'  Semana Santa: purple-and-gold balcony drapes,
  *                                  candle stands along the facades
  *   after checkpoint 2    'feria'  Feria: paper-lantern strings (also over the bridge),
- *                                  mantones on the balconies, an illuminated Feria gate
+ *                                  mantones on the balconies, the illuminated Feria entrance gate
+ *                                  on the left with casetas behind it
  *
  * Everything here is scenery (no colliders). Instanced "kit" parts take a colour
  * per instance so the whole city is a handful of draw calls.
@@ -217,53 +218,107 @@ export const SEVILLA_BIOME = {
       }
     };
 
-    // Stadium: replaces the buildings on the left of the first block.
-    const stadium = (face, street, zTop, zBottom) => {
-      const x0 = face - 5; // facade line, behind a small plaza
+    // Stadium: replaces the buildings on the right of the first block.
+    // `s` is the outward side (+1 right, -1 left); every x offset grows away from the road.
+    const stadium = (s, face, street, zTop, zBottom) => {
+      const x0 = face + s * 5; // facade line, behind a small plaza
       const len = zTop - zBottom + 70;
       const zc = (zTop + zBottom) / 2 + 10;
       const H = 26;
-      add('box', 'matte', C.stone, face - 2.5, street - 0.05, zc, 5, 0.3, len); // plaza
-      add('box', 'matte', C.white, x0 - 40, (BASE + street + H) / 2, zc, 80, H - BASE + street, len);
+      add('box', 'matte', C.stone, face + s * 2.5, street - 0.05, zc, 5, 0.3, len); // plaza
+      add('box', 'matte', C.white, x0 + s * 40, (BASE + street + H) / 2, zc, 80, H - BASE + street, len);
       // Red fins and bands (club colours, no crest).
       for (let z = zc - len / 2 + 2; z < zc + len / 2; z += 4) {
-        add('box', 'matte', C.red, x0 + 0.3, street + H / 2 + 1, z, 0.6, H - 4, 0.9);
+        add('box', 'matte', C.red, x0 - s * 0.3, street + H / 2 + 1, z, 0.6, H - 4, 0.9);
       }
-      add('box', 'matte', C.red, x0 + 0.4, street + H - 1.2, zc, 0.8, 2.4, len);
-      add('box', 'matte', C.red, x0 + 0.4, street + 7.5, zc, 0.6, 0.9, len);
+      add('box', 'matte', C.red, x0 - s * 0.4, street + H - 1.2, zc, 0.8, 2.4, len);
+      add('box', 'matte', C.red, x0 - s * 0.4, street + 7.5, zc, 0.6, 0.9, len);
       // Roof canopy leaning out over the facade.
-      add('box', 'glossy', 0xe9e9ea, x0 - 6, street + H + 1.2, zc, 16, 0.6, len + 4, 0, 0, -0.12);
+      add('box', 'glossy', 0xe9e9ea, x0 + s * 6, street + H + 1.2, zc, 16, 0.6, len + 4, 0, 0, s * 0.12);
       // Gates at street level.
       for (let z = zc - len / 2 + 10; z < zc + len / 2 - 6; z += 14) {
-        add('box', 'matte', C.red, x0 + 0.2, street + 2.2, z, 0.4, 4.6, 4.2);
-        add('box', 'glossy', C.iron, x0 + 0.45, street + 1.9, z, 0.2, 3.8, 3.4);
+        add('box', 'matte', C.red, x0 - s * 0.2, street + 2.2, z, 0.4, 4.6, 4.2);
+        add('box', 'glossy', C.iron, x0 - s * 0.45, street + 1.9, z, 0.2, 3.8, 3.4);
       }
       // Floodlight masts behind.
       for (const z of [zc - len / 2 + 12, zc + len / 2 - 12]) {
-        add('box', 'glossy', C.iron, x0 - 45, (BASE + street + 52) / 2, z, 1.2, 52 - BASE + street, 1.2);
-        add('box', 'glow', 0xfffbe8, x0 - 44.2, street + 52, z, 0.6, 3.5, 7);
+        add('box', 'glossy', C.iron, x0 + s * 45, (BASE + street + 52) / 2, z, 1.2, 52 - BASE + street, 1.2);
+        add('box', 'glow', 0xfffbe8, x0 + s * 44.2, street + 52, z, 0.6, 3.5, 7);
       }
       // Red-and-white banner poles in the plaza.
       for (let z = zTop - 4; z > zBottom; z -= 9) {
-        add('cyl', 'glossy', C.iron, face - 1.2, street + 3, z, 0.12, 6, 0.12);
-        add('box', 'matte', C.red, face - 1.2, street + 4.6, z - 0.45, 0.04, 2.6, 0.9);
-        add('box', 'matte', 0xffffff, face - 1.2, street + 4.6, z + 0.45, 0.04, 2.6, 0.9);
+        add('cyl', 'glossy', C.iron, face + s * 1.2, street + 3, z, 0.12, 6, 0.12);
+        add('box', 'matte', C.red, face + s * 1.2, street + 4.6, z - 0.45, 0.04, 2.6, 0.9);
+        add('box', 'matte', 0xffffff, face + s * 1.2, street + 4.6, z + 0.45, 0.04, 2.6, 0.9);
       }
+      // Stadium name across the facade, facing the road.
+      const name = textSign('RAMÓN SÁNCHEZ PIZJUÁN', { width: 30, height: 2.6, bg: '#d71920', fg: '#ffffff', border: '#ffffff' });
+      name.position.set(x0 - s * 0.9, street + 15, (zTop + zBottom) / 2);
+      name.rotation.y = -s * Math.PI / 2;
+      group.add(name);
     };
+
+    /**
+     * Canvas text sign: a thin box whose front and back faces both read
+     * correctly from their side. Its faces point along local ±Z.
+     */
+    const textSign = (text, { width, height, bg, fg, border, font = '"Segoe UI", Helvetica, Arial, sans-serif', italic = false }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = Math.max(64, Math.round(1024 * (height / width)));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (border) {
+        ctx.strokeStyle = border;
+        ctx.lineWidth = Math.max(4, canvas.height * 0.06);
+        ctx.strokeRect(ctx.lineWidth, ctx.lineWidth, canvas.width - ctx.lineWidth * 2, canvas.height - ctx.lineWidth * 2);
+      }
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let size = Math.floor(canvas.height * 0.62);
+      const setFont = () => (ctx.font = `${italic ? 'italic ' : ''}800 ${size}px ${font}`);
+      setFont();
+      while (ctx.measureText(text).width > canvas.width * 0.9 && size > 10) {
+        size -= 2;
+        setFont();
+      }
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + size * 0.04);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      const face = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25, roughness: 0.6 });
+      const edge = new THREE.MeshStandardMaterial({ color: bg, roughness: 0.6 });
+      const geo = new THREE.BoxGeometry(width, height, 0.12);
+      owned.push(tex, face, edge, geo);
+      // BoxGeometry material order: +x, -x, +y, -y, +z, -z
+      const m = new THREE.Mesh(geo, [edge, edge, edge, edge, face, face]);
+      m.castShadow = true;
+      return m;
+    };
+
+    // Feria entrance gate (portada) on the left of the road, just past the
+    // Av. de la Buhaira checkpoint, opening onto a small fairground of casetas.
+    const gateBlock = blocks.find((b) => z2 < b.collider.max.z && z2 > b.collider.min.z);
+    const GATE_HALF = 12; // half its length along the street
+    const gateZ = z2 - 18;
+    const nearGate = (block, side, z0, z1) => block === gateBlock && side < 0 && z0 > gateZ - GATE_HALF - 5 && z1 < gateZ + GATE_HALF + 5;
 
     blocks.forEach((block, bi) => {
       const c = block.collider;
       const street = c.max.y;
       for (const side of [-1, 1]) {
         const face = side < 0 ? c.min.x : c.max.x;
-        if (bi === 0 && side < 0) {
-          stadium(face, street, c.max.z, c.min.z);
+        if (bi === 0 && side > 0) {
+          stadium(side, face, street, c.max.z, c.min.z);
           continue;
         }
         let z = c.max.z;
         while (z > c.min.z + 1) {
           const w = Math.min(6 + rand() * 4, z - c.min.z);
-          facade(side, face, street, z, w, 3 + (rand() < 0.5 ? 1 : 0) + (rand() < 0.15 ? 1 : 0), section(z - w / 2));
+          const floors = 3 + (rand() < 0.5 ? 1 : 0) + (rand() < 0.15 ? 1 : 0);
+          if (!nearGate(block, side, z, z - w)) facade(side, face, street, z, w, floors, section(z - w / 2));
           z -= w;
         }
       }
@@ -318,30 +373,70 @@ export const SEVILLA_BIOME = {
       for (const off of [-2.6, -1.1, 1.1, 2.6]) add('box', 'glossy', 0x8a8f96, bounds.center.x, BASE + 0.3, zc + off, 300, 0.15, 0.1);
     }
 
-    // Feria gate (portada) just past the Av. de la Buhaira checkpoint.
-    const gateBlock = blocks.find((b) => z2 < b.collider.max.z && z2 > b.collider.min.z);
     if (gateBlock) {
-      const street = gateBlock.collider.max.y;
-      const gz = z2 - 6;
-      const hx = spanHalf + 1.6;
-      for (const s of [-1, 1]) {
-        const x = s * hx;
-        for (let k = 0; k < 6; k++) add('box', 'matte', k % 2 ? C.red : 0xffffff, x, street + 1.25 + k * 2.5, gz, 2.4, 2.5, 2.4);
-        add('pyramid', 'matte', C.albero, x, street + 16.6, gz, 3.2, 3, 3.2, 0, Math.PI / 4, 0);
-        for (let y = 0.5; y < 15; y += 0.8) for (const e of [-1, 1]) add('sphere', 'glow', 0xfff2b0, x + e * 1.25, street + y, gz + 1.25, 0.22, 0.22, 0.22);
+      const c = gateBlock.collider;
+      const street = c.max.y;
+      const face = c.min.x;
+      const gx = face - 4; // gate line, behind a strip of albero
+      const hz = GATE_HALF;
+      // Albero ground: the strip by the sidewalk and the fairground behind the gate.
+      add('box', 'matte', C.albero, face - 30, street - 0.05, gateZ, 60, 0.3, hz * 2 + 10);
+      add('box', 'matte', C.albero, face - 30, (BASE + street) / 2 - 0.2, gateZ, 60, street - BASE, hz * 2 + 10);
+      // Towers at each end and two inner pillars, striped red and white.
+      for (const zz of [gateZ - hz, gateZ + hz]) {
+        for (let k = 0; k < 6; k++) add('box', 'matte', k % 2 ? C.red : 0xffffff, gx, street + 1.25 + k * 2.5, zz, 2.4, 2.5, 2.4);
+        add('pyramid', 'matte', C.albero, gx, street + 16.6, zz, 3.2, 3, 3.2, 0, Math.PI / 4, 0);
+        for (let y = 0.5; y < 15; y += 0.8) for (const e of [-1, 1]) add('sphere', 'glow', 0xfff2b0, gx + 1.25, street + y, zz + e * 1.25, 0.22, 0.22, 0.22);
       }
-      add('box', 'matte', 0xffffff, 0, street + 11.2, gz, hx * 2, 1.6, 1.6);
-      add('box', 'matte', C.albero, 0, street + 12.4, gz, hx * 2 - 2, 0.8, 1.4);
-      add('box', 'matte', C.red, 0, street + 10.2, gz, hx * 2, 0.4, 1.7);
-      add('pyramid', 'matte', 0xffffff, 0, street + 15.4, gz, 9, 5.2, 1.4, 0, Math.PI / 4, 0);
-      add('sphere', 'glow', 0xffd23f, 0, street + 18.4, gz, 1.2, 1.2, 1.2);
-      for (let x = -hx + 0.5; x < hx; x += 0.7) {
-        add('sphere', 'glow', 0xfff2b0, x, street + 10.0, gz + 0.9, 0.2, 0.2, 0.2);
-        add('sphere', 'glow', 0xfff2b0, x, street + 12.0, gz + 0.9, 0.2, 0.2, 0.2);
+      for (const zz of [gateZ - hz / 3, gateZ + hz / 3]) {
+        for (let k = 0; k < 4; k++) add('box', 'matte', k % 2 ? 0xffffff : C.red, gx, street + 1.25 + k * 2.5, zz, 1.4, 2.5, 1.4);
+        for (let y = 0.5; y < 10; y += 0.8) add('sphere', 'glow', 0xfff2b0, gx + 0.8, street + y, zz, 0.2, 0.2, 0.2);
+      }
+      // Lintel, cresting and the central pediment, all outlined in bulbs.
+      add('box', 'matte', 0xffffff, gx, street + 11.2, gateZ, 1.6, 1.6, hz * 2);
+      add('box', 'matte', C.albero, gx, street + 12.4, gateZ, 1.4, 0.8, hz * 2 - 2);
+      add('box', 'matte', C.red, gx, street + 10.2, gateZ, 1.7, 0.4, hz * 2);
+      add('pyramid', 'matte', 0xffffff, gx, street + 15.4, gateZ, 1.4, 5.2, 9, 0, Math.PI / 4, 0);
+      add('sphere', 'glow', 0xffd23f, gx, street + 18.4, gateZ, 1.2, 1.2, 1.2);
+      for (let z = gateZ - hz + 0.5; z < gateZ + hz; z += 0.7) {
+        add('sphere', 'glow', 0xfff2b0, gx + 0.9, street + 10.0, z, 0.2, 0.2, 0.2);
+        add('sphere', 'glow', 0xfff2b0, gx + 0.9, street + 12.0, z, 0.2, 0.2, 0.2);
       }
       for (let k = -6; k <= 6; k++) {
-        const x = k * 0.75;
-        add('sphere', 'glow', 0xfff2b0, x, street + 13 + (6 - Math.abs(k)) * 0.82, gz + 0.8, 0.22, 0.22, 0.22);
+        add('sphere', 'glow', 0xfff2b0, gx + 0.8, street + 13 + (6 - Math.abs(k)) * 0.82, gateZ + k * 0.75, 0.22, 0.22, 0.22);
+      }
+      // Casetas behind the gate: striped tents in rows, with lanterns strung over the lanes.
+      const stripes = [[C.red, 0xffffff], [0x2fbf63, 0xffffff]];
+      for (let row = 0; row < 3; row++) {
+        const x = gx - 9 - row * 10;
+        for (const zz of [gateZ - hz + 3, gateZ - hz / 3 - 1, gateZ + hz / 3 + 1, gateZ + hz - 3]) {
+          const [a, b2] = pick(stripes);
+          add('box', 'matte', 0xffffff, x, street + 1.5, zz, 5, 3, 5);
+          for (let k = 0; k < 5; k++) add('box', 'matte', k % 2 ? b2 : a, x - 2 + k, street + 3.4, zz, 1, 0.8, 5.2);
+          add('pyramid', 'matte', a, x, street + 4.6, zz, 7.2, 1.6, 7.2, 0, Math.PI / 4, 0);
+        }
+        for (let z = gateZ - hz; z <= gateZ + hz; z += 2) add('sphere', 'glow', pick(FERIA_LANTERNS), x + 5, street + 5.2, z, 0.38, 0.5, 0.38);
+      }
+    }
+
+    // Supporter banner on the left in the stadium stretch, facing the road.
+    if (blocks[0]) {
+      const c = blocks[0].collider;
+      const viva = textSign('Viva el Sevilla FC', { width: 14, height: 2.4, bg: '#ffffff', fg: '#d71920', border: '#d71920' });
+      viva.position.set(c.min.x + 1.0, c.max.y + 6.4, c.max.z - 30);
+      viva.rotation.y = Math.PI / 2;
+      group.add(viva);
+    }
+    // "Macarena, ¡guapa!" banner hung across the street in the Semana Santa stretch.
+    const santaBlock = blocks.find((b) => b.collider.max.z > (z1 + z2) / 2 && b.collider.min.z < (z1 + z2) / 2);
+    if (santaBlock && Number.isFinite(z2)) {
+      const c = santaBlock.collider;
+      const z = Math.min(c.max.z - 4, z1 - 28);
+      const banner = textSign('Macarena, ¡guapa!', { width: 11, height: 1.8, bg: '#4b1f73', fg: '#f5d76e', border: '#d4a017', italic: true, font: 'Georgia, "Times New Roman", serif' });
+      banner.position.set(0, c.max.y + 7.6, z);
+      group.add(banner);
+      for (const side of [-1, 1]) {
+        add('box', 'glossy', C.iron, side * (5.5 + (spanHalf - 5.5) / 2), c.max.y + 8.45, z, spanHalf - 5.5, 0.03, 0.03);
       }
     }
 

@@ -37,7 +37,7 @@ Keep the codebase strictly modular so future prompts can add new phases and biom
     │   └── Champion.js     # The rider on foot: arms-raised jumping figure for finish celebrations
     ├── world/
     │   ├── BiomeFactory.js # Theme definitions (colors, lighting, fog, skybox, materials) -> 'base', 'street', 'forest', 'desert'
-    │   ├── biomes/sevilla.js # 'sevilla' biome: Av. Eduardo Dato, themed by stretch (Sevilla FC / Semana Santa / Feria), Giralda
+    │   ├── biomes/sevilla.js # 'sevilla' biome: Av. Eduardo Dato, themed by stretch (Sevilla FC / Semana Santa / Feria), stadium + signs, Feria gate, Giralda
     │   ├── obstacles/sevilla.js # Sevilla obstacle builders, spread into ObstacleFactory's BUILDERS
     │   ├── ObstacleFactory.js # Modular builders for platforms, ramps, lava, spikes, moving platforms, spinners
     │   └── PhaseManager.js # Loads/unloads level JSON/data blueprints, tracks checkpoints & finish line
