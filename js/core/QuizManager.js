@@ -85,6 +85,13 @@ export class QuizManager {
     window.addEventListener('keydown', this._onKey);
   }
 
+  /** Swap the question list (a phase may use its own bank); forgets what was asked. */
+  setQuestions(questions) {
+    if (!questions?.length || questions === this.questions) return;
+    this.questions = questions;
+    this.used.clear();
+  }
+
   /** Forget which questions were asked (call when a run restarts). */
   resetRun() {
     this.used.clear();

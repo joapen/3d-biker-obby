@@ -14,6 +14,7 @@ import { Leaderboard } from './core/Leaderboard.js';
 import { ScoreScreen } from './core/ScoreScreen.js';
 import { Progress } from './core/Progress.js';
 import { QuizManager } from './core/QuizManager.js';
+import { questionBank } from './quiz/banks.js';
 import { quizAnswerPoints, quizRunPoints } from './core/Scoring.js';
 import { Biker } from './entities/Biker.js';
 import { Champion } from './entities/Champion.js';
@@ -93,7 +94,7 @@ let celebration = null; // { t, dismountAt }
 
 function startCelebration() {
   celebration = { t: 0, dismountAt: -1 };
-  audio.victory(phases.current.finale?.music);
+  audio.victory(phases.current.finale?.music, phases.current.finale?.fanfare);
   hud.toast(phases.current.finale?.message ?? 'Champion!', 'cool', 3200);
   gameState.setState(STATES.CELEBRATING);
 }
@@ -129,11 +130,13 @@ function updateCelebrating(dt) {
 const RESPAWN_DELAY = { hazard: 1.0, lava: 1.0, fall: 0.6 };
 let respawnTimer = -1;
 let airTime = 0;
+let lastSurface = null; // surface effect under the bike last frame (wax, sand)
 let runDistance = 0; // metres ridden this run, reported to the plugin as distanceKm
 
 function startPhase(index) {
   const phase = phases.load(index);
   audio.preloadTrack(phase.finale?.music); // optional victory music file
+  quiz.setQuestions(questionBank(phase.quizBank)); // e.g. Sevilla asks only Sevilla questions
   hud.setPhase(phase);
   hud.setSelectedWorld(index);
   resetRun();
@@ -169,7 +172,10 @@ function wipeout(cause) {
     audio.crash();
     cameraRig.addShake(0.8);
   }
-  const msg = { fall: 'Fell off!', lava: 'Toasted!', spikes: 'Spiked!', sweeper: 'Swept!', red_light: 'Ran the red!' }[cause] ?? 'Wipeout!';
+  const msg = {
+    fall: 'Fell off!', lava: 'Toasted!', spikes: 'Spiked!', sweeper: 'Swept!', red_light: 'Ran the red!',
+    football: 'Own goal!', barrier: 'Fenced in!', bollard: 'Bollard!', carriage: 'Watch the horse!',
+  }[cause] ?? 'Wipeout!';
   hud.toast(msg, 'danger', 900);
 }
 
@@ -265,6 +271,14 @@ function updatePlaying(dt) {
     return;
   }
 
+  // Name a slippery or slow surface the first time the rider rolls onto it.
+  const surfaceKind = biker.surface?.kind ?? null;
+  if (surfaceKind && surfaceKind !== lastSurface) {
+    const tip = { wax: 'Slippery wax!', sand: 'Deep sand!' }[surfaceKind];
+    if (tip) hud.toast(tip, 'cool', 800);
+  }
+  lastSurface = surfaceKind;
+
   // Audio / juice from biker events.
   if (biker.justJumped) audio.jump();
   if (!biker.isGrounded && !biker.crashed) airTime += dt;
@@ -281,7 +295,10 @@ function updatePlaying(dt) {
         wipeout('fall');
         break;
       case 'hazard':
-        wipeout({ lava: 'lava', spikes: 'spikes', sweeper: 'sweeper', traffic_light: 'red_light' }[ev.obstacle.kind] ?? 'hazard');
+        wipeout({
+          lava: 'lava', spikes: 'spikes', sweeper: 'sweeper', traffic_light: 'red_light',
+          rolling_balls: 'football', fan_barriers: 'barrier', bollards: 'bollard', carriage: 'carriage',
+        }[ev.obstacle.kind] ?? 'hazard');
         break;
       case 'checkpoint':
         ev.obstacle.activate();

@@ -12,6 +12,11 @@ export const WIPEOUT_LINES = {
   sweeper: 'te pillaron pollo',
   red_light: 'Donde vas pollo asao',
   reset: 'te volviste a la salida pollo',
+  // Sevilla
+  football: 'gol en propia puerta, pollo',
+  barrier: 'contra la valla, pollo asao',
+  bollard: 'que te comes el pivote, pollo',
+  carriage: 'cuidao con el caballo, pollo',
 };
 
 export class Voice {

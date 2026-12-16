@@ -297,22 +297,31 @@ export class Biker {
     // 1. Ride along with a moving platform we are standing on.
     if (this.isGrounded && this.groundObstacle) this.position.add(this.groundObstacle.delta);
 
+    // Surface under the wheels (wax, sand...): { grip, slide, brake, accel, maxSpeed, drag }.
+    const surf = this.isGrounded && world.surfaceAt ? world.surfaceAt(this.position) : null;
+    this.surface = surf;
+
     // 2. Throttle / brake.
     const throttle = input.throttle;
     if (this.isGrounded) {
-      if (throttle > 0) this.speed += (this.speed < 0 ? c.brake : c.accel) * dt;
-      else if (throttle < 0) this.speed -= (this.speed > 0 ? c.brake : c.reverseAccel) * dt;
+      const accel = c.accel * (surf?.accel ?? 1);
+      const brake = c.brake * (surf?.brake ?? 1);
+      if (throttle > 0) this.speed += (this.speed < 0 ? brake : accel) * dt;
+      else if (throttle < 0) this.speed -= (this.speed > 0 ? brake : c.reverseAccel) * dt;
       else this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), c.coastDrag * dt);
     }
     if (this.boostTimer > 0) this.boostTimer -= dt;
     const cap = this.boostTimer > 0 ? this.boostSpeed : c.maxSpeed;
     if (this.speed > cap) this.speed = Math.max(cap, this.speed - c.overSpeedDecay * dt);
+    if (surf?.maxSpeed != null && this.speed > surf.maxSpeed) {
+      this.speed = Math.max(surf.maxSpeed, this.speed - (surf.drag ?? c.overSpeedDecay) * dt);
+    }
     this.speed = Math.max(this.speed, -c.maxReverse);
 
     // 3. Steering (on the ground it scales with speed; in the air it's a gentle tilt).
     const steer = input.steer;
     if (this.isGrounded) {
-      const grip = Math.min(Math.abs(this.speed) / 5, 1);
+      const grip = Math.min(Math.abs(this.speed) / 5, 1) * (surf?.grip ?? 1);
       const highSpeedDamp = 1 - 0.35 * Math.min(Math.abs(this.speed) / c.maxSpeed, 1);
       this.heading += steer * c.turnRate * grip * highSpeedDamp * Math.sign(this.speed || 1) * dt;
     } else {
@@ -336,7 +345,12 @@ export class Biker {
 
     // 5. Horizontal velocity follows the heading (instantly on ground, eased in air).
     const fwd = this.forward;
-    if (this.isGrounded) {
+    if (this.isGrounded && surf?.slide) {
+      // Slippery: the bike keeps sliding the way it was going and only slowly follows the heading.
+      const k = Math.min(1, surf.slide * dt);
+      this.velocity.x += (fwd.x * this.speed - this.velocity.x) * k;
+      this.velocity.z += (fwd.z * this.speed - this.velocity.z) * k;
+    } else if (this.isGrounded) {
       this.velocity.x = fwd.x * this.speed;
       this.velocity.z = fwd.z * this.speed;
     } else {

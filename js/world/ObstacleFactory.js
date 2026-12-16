@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SEVILLA_BUILDERS, buildSwingLook, dressSweeper } from './obstacles/sevilla.js';
 
 /**
  * ObstacleFactory
@@ -19,6 +20,9 @@ import * as THREE from 'three';
  *     dispose()
  *   }
  *
+ * type 'zone' marks a surface patch (e.g. wax, sand) whose `effect` changes how
+ * the bike handles while grounded on it (see PhaseManager.surfaceAt).
+ *
  * Position conventions in segment data:
  *   - platform, lava, moving_platform: `pos` is the box centre.
  *   - ramp, spikes, sweeper, checkpoint, finish, boost, traffic_light: `pos` is the centre of
@@ -34,7 +38,7 @@ import * as THREE from 'three';
 const tmpVec = new THREE.Vector3();
 
 /** Shared bookkeeping for geometries/materials an obstacle owns. */
-function makeBase(kind, type) {
+export function makeBase(kind, type) {
   const owned = [];
   const obstacle = {
     kind,
@@ -58,13 +62,13 @@ function makeBase(kind, type) {
   return obstacle;
 }
 
-function shadow(mesh, cast = true, receive = true) {
+export function shadow(mesh, cast = true, receive = true) {
   mesh.castShadow = cast;
   mesh.receiveShadow = receive;
   return mesh;
 }
 
-function addGround(obstacle, mesh) {
+export function addGround(obstacle, mesh) {
   mesh.userData.obstacle = obstacle;
   obstacle.groundMeshes.push(mesh);
 }
@@ -175,7 +179,7 @@ function buildPlaza(obstacle, size, materials) {
  * Canvas-texture sign (e.g. a street-name blade). Returns a mesh whose front
  * and back faces show the text; both read correctly from their side.
  */
-function buildSign(obstacle, text, { width = 4.2, height = 0.9, bg = '#0b6b3a', fg = '#ffffff', border = '#ffffff' } = {}) {
+export function buildSign(obstacle, text, { width = 4.2, height = 0.9, bg = '#0b6b3a', fg = '#ffffff', border = '#ffffff' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = Math.round(512 * (height / width));
@@ -211,6 +215,10 @@ function buildSign(obstacle, text, { width = 4.2, height = 0.9, bg = '#0b6b3a', 
 // ---------------------------------------------------------------------------
 
 const BUILDERS = {
+  // Sevilla pieces (js/world/obstacles/sevilla.js): rolling_balls, fan_barriers,
+  // wax, sand, chairs, bollards, carriage, bridge.
+  ...SEVILLA_BUILDERS,
+
   /** 1. Static box / road segment. */
   platform(seg, materials, style) {
     const o = makeBase('platform', 'solid');
@@ -355,19 +363,26 @@ const BUILDERS = {
     led.position.y = -seg.size[1] / 2 + 0.1;
     o.mesh.add(led);
 
+    // Everything built so far rides on `mover`; o.mesh itself stays put so a
+    // look can add static scenery (e.g. the swing ride's frame).
+    const mover = new THREE.Group();
+    mover.add(...o.mesh.children);
+    o.mesh.add(mover);
+    if (seg.look === 'swing') buildSwingLook(o, mover, seg, start, end, materials);
+
     const prev = new THREE.Vector3();
     const place = (t) => {
       const k = (Math.sin(t * speed + phase) + 1) / 2;
-      o.mesh.position.lerpVectors(start, end, k);
+      mover.position.lerpVectors(start, end, k);
     };
     place(0);
     o.mesh.updateMatrixWorld(true);
     o.collider.setFromObject(body);
 
     o.update = (dt, t) => {
-      prev.copy(o.mesh.position);
+      prev.copy(mover.position);
       place(t);
-      o.delta.subVectors(o.mesh.position, prev);
+      o.delta.subVectors(mover.position, prev);
       o.mesh.updateMatrixWorld(true);
       o.collider.setFromObject(body);
     };
@@ -399,11 +414,16 @@ const BUILDERS = {
     rotor.position.y = barY;
     const bar = shadow(new THREE.Mesh(o.own(new THREE.BoxGeometry(length, thick, thick)), materials.hazard));
     rotor.add(bar);
-    const capGeo = o.own(new THREE.SphereGeometry(0.3, 12, 8));
-    for (const side of [-1, 1]) {
-      const cap = shadow(new THREE.Mesh(capGeo, materials.trim));
-      cap.position.x = side * length / 2;
-      rotor.add(cap);
+    // Optional themed looks (Sevilla): 'turnstile' (stadium gate arm) or 'ride' (fair ride arm).
+    // The hit shape stays the same bar, so tuning carries over between looks.
+    if (seg.look) dressSweeper(o, seg.look, rotor, bar, post, length, barY, materials);
+    else {
+      const capGeo = o.own(new THREE.SphereGeometry(0.3, 12, 8));
+      for (const side of [-1, 1]) {
+        const cap = shadow(new THREE.Mesh(capGeo, materials.trim));
+        cap.position.x = side * length / 2;
+        rotor.add(cap);
+      }
     }
     o.mesh.add(rotor);
     o.mesh.position.set(...seg.pos);
