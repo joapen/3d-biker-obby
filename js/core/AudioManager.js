@@ -160,12 +160,15 @@ export class AudioManager {
       });
   }
 
-  /** Play the phase's victory music if it is ready, else the built-in fanfare. */
-  victory(url) {
+  /**
+   * Play the phase's victory music if it is ready, else the built-in fanfare.
+   * `style` picks which built-in one: 'brass' (default) or 'sevillana'.
+   */
+  victory(url, style) {
     if (!this.ctx || this.muted) return;
     const entry = url ? this._tracks?.get(url) : null;
     if (!entry || entry.failed || (!entry.bytes && !entry.buffer)) {
-      this.fanfare();
+      this.fanfare(style);
       return;
     }
     this.stopFanfare();
@@ -197,13 +200,17 @@ export class AudioManager {
       .catch((err) => {
         entry.failed = true;
         console.warn(`AudioManager: could not decode "${url}" (${err?.message ?? err}); using the built-in fanfare`);
-        if (this._victoryToken === token) this.fanfare();
+        if (this._victoryToken === token) this.fanfare(style);
       });
   }
 
   /** Play the victory fanfare (about 8 s). Calling again restarts it. */
-  fanfare() {
+  fanfare(style = 'brass') {
     if (!this.ctx || this.muted) return;
+    if (style === 'sevillana') {
+      this.sevillana();
+      return;
+    }
     this.stopFanfare();
     const ctx = this.ctx;
     const bus = ctx.createGain();
@@ -250,6 +257,148 @@ export class AudioManager {
     this._kick(at(12), 0.9, bus);
     this._crash(at(12), bus);
     this._kick(at(15.5), 0.5, bus);
+  }
+
+  // -------------------------------------------------------------------------
+  // Sevillana-style victory piece (Sevilla phase): an original tune written for
+  // this game in the style of a sevillana, not a copy of any song. 3/4 time,
+  // Andalusian cadence (Am - G - F - E) twice, strummed guitar, plucked lead,
+  // palmas (hand claps) on every beat and castanet rolls into each bar,
+  // ending on a rasgueado flourish and a ringing E chord. About 9 s.
+  // -------------------------------------------------------------------------
+
+  sevillana() {
+    if (!this.ctx || this.muted) return;
+    this.stopFanfare();
+    const ctx = this.ctx;
+    const bus = ctx.createGain();
+    bus.gain.value = 0.9;
+    bus.connect(this.master);
+    const verb = ctx.createConvolver();
+    verb.buffer = this._roomImpulse ??= this._makeImpulse(1.2);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.22;
+    bus.connect(verb).connect(wet).connect(this.master);
+    this._fanfareBus = { bus, verb, wet };
+
+    const beat = 60 / 168;
+    const t0 = ctx.currentTime + 0.08;
+    const at = (b) => t0 + b * beat;
+    const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+    const CH = {
+      Am: [45, 52, 57, 60, 64],
+      G: [43, 47, 50, 55, 59],
+      F: [41, 48, 53, 57, 60],
+      E: [40, 47, 52, 56, 59, 64],
+    };
+    const bars = ['Am', 'G', 'F', 'E', 'Am', 'G', 'F', 'E'];
+
+    // Lead melody: [startBeat, beats, midi] (3 beats a bar).
+    const lead = [
+      [0, 1, 76], [1, 1, 81], [2, 0.5, 79], [2.5, 0.5, 77],
+      [3, 1, 76], [4, 1, 74], [5, 1, 71],
+      [6, 0.5, 72], [6.5, 0.5, 74], [7, 1, 76], [8, 1, 77],
+      [9, 1.5, 76], [10.5, 0.5, 74], [11, 0.5, 72], [11.5, 0.5, 71],
+      [12, 1, 69], [13, 1, 72], [14, 1, 76],
+      [15, 1, 79], [16, 0.5, 77], [16.5, 0.5, 76], [17, 1, 74],
+      [18, 1, 69], [19, 1, 72], [20, 0.5, 71], [20.5, 0.5, 69],
+      [21, 1, 68], [22, 1, 71], [23, 1, 76],
+      [24, 4, 80], // G#: the bright top of the final E chord
+    ];
+    for (const [b, d, m] of lead) {
+      this._pluck(at(b), hz(m), d * beat + 0.25, 0.15, bus, 1.4);
+      this._pluck(at(b), hz(m - 12), d * beat + 0.2, 0.05, bus, 0.8); // octave double
+    }
+
+    // Guitar: a strong down-strum on beat 1, lighter strums on 2 and 3.
+    bars.forEach((name, i) => {
+      for (let k = 0; k < 3; k++) {
+        const up = k === 2;
+        this._strum(at(i * 3 + k), CH[name], k === 0 ? 0.075 : 0.045, bus, up, beat * (k === 0 ? 1.1 : 0.8));
+      }
+      this._pluck(at(i * 3), hz(CH[name][0] - 12), beat * 2.5, 0.16, bus, 0.5); // bass on 1
+    });
+    // Final: rasgueado (fast four-finger roll) into a ringing E chord.
+    for (let k = 0; k < 4; k++) this._strum(at(24 + k * 0.125), CH.E, 0.05 + k * 0.012, bus, k % 2 === 1, beat);
+    this._strum(at(24.5), CH.E, 0.11, bus, false, beat * 5);
+    this._pluck(at(24.5), hz(28), beat * 5, 0.18, bus, 0.5);
+
+    // Palmas on every beat (accent on 1) and castanet rolls before each new bar.
+    for (let b = 0; b < 24; b++) this._clap(at(b), b % 3 === 0 ? 0.42 : 0.24, bus);
+    for (let bar = 0; bar < 8; bar++) {
+      const s = bar * 3 + 2;
+      for (const off of [0, 0.25, 0.5, 0.67, 0.83]) this._castanet(at(s + off), 0.22, bus);
+    }
+    this._clap(at(24.5), 0.6, bus);
+    this._castanet(at(24.5), 0.35, bus);
+    this._clap(at(26), 0.5, bus); // the last "¡olé!" clap
+  }
+
+  /** Plucked string: saw + triangle through a closing low-pass, fast exponential decay. */
+  _pluck(t, freq, dur, vol, out, bright = 1) {
+    const ctx = this.ctx;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 1.2;
+    f.frequency.setValueAtTime(Math.min(freq * 10 * bright, 10000), t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.5, 200), t + Math.min(dur, 0.6));
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    f.connect(g).connect(out);
+    for (const [type, cents] of [['sawtooth', -4], ['triangle', 5]]) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = freq;
+      o.detune.value = cents;
+      o.connect(f);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+  }
+
+  /** Strum a chord: strings a few ms apart, low to high (or high to low for an up-strum). */
+  _strum(t, midis, vol, out, up = false, ring = 0.6) {
+    const notes = up ? [...midis].reverse() : midis;
+    notes.forEach((m, i) => this._pluck(t + i * 0.012, 440 * 2 ** ((m - 69) / 12), ring, vol, out, 0.9));
+  }
+
+  /** Hand clap: three tight noise bursts through a band-pass. */
+  _clap(t, vol, out) {
+    const ctx = this.ctx;
+    for (const [d, v] of [[0, 0.7], [0.011, 0.85], [0.022, 1]]) {
+      const src = ctx.createBufferSource();
+      src.buffer = this._noiseBuffer;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 1400;
+      f.Q.value = 1.1;
+      const g = ctx.createGain();
+      const s = t + d;
+      g.gain.setValueAtTime(vol * v, s);
+      g.gain.exponentialRampToValueAtTime(0.001, s + (d === 0.022 ? 0.12 : 0.02));
+      src.connect(f).connect(g).connect(out);
+      src.start(s, Math.random() * 0.5);
+      src.stop(s + 0.14);
+    }
+  }
+
+  /** Castanet click: a very short, bright, resonant tick. */
+  _castanet(t, vol, out) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this._noiseBuffer;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 3600;
+    f.Q.value = 6;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+    src.connect(f).connect(g).connect(out);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + 0.04);
   }
 
   /** Fade out a fanfare that is still ringing (e.g. on restart / menu). */

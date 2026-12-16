@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SEVILLA_BIOME } from './biomes/sevilla.js';
 
 /**
  * BiomeFactory
@@ -302,6 +303,9 @@ export const BIOMES = {
       return owned;
     },
   },
+
+  /** Sevilla: Av. Eduardo Dato, themed by stretch (see js/world/biomes/sevilla.js). */
+  sevilla: SEVILLA_BIOME,
 
   // -------------------------------------------------------------------------
   // Future biomes: palettes and simple props are in place so a new phase can

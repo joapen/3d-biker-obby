@@ -37,13 +37,18 @@ Keep the codebase strictly modular so future prompts can add new phases and biom
     │   └── Champion.js     # The rider on foot: arms-raised jumping figure for finish celebrations
     ├── world/
     │   ├── BiomeFactory.js # Theme definitions (colors, lighting, fog, skybox, materials) -> 'base', 'street', 'forest', 'desert'
+    │   ├── biomes/sevilla.js # 'sevilla' biome: Av. Eduardo Dato, themed by stretch (Sevilla FC / Semana Santa / Feria), Giralda
+    │   ├── obstacles/sevilla.js # Sevilla obstacle builders, spread into ObstacleFactory's BUILDERS
     │   ├── ObstacleFactory.js # Modular builders for platforms, ramps, lava, spikes, moving platforms, spinners
     │   └── PhaseManager.js # Loads/unloads level JSON/data blueprints, tracks checkpoints & finish line
     ├── quiz/
-    │   └── questions.js    # 100-question bank for ages 10-11 ({ category, q, answers: [correct, wrong, wrong] })
+    │   ├── questions.js    # 100-question bank for ages 10-11 ({ category, q, answers: [correct, wrong, wrong] })
+    │   ├── questions_sevilla.js # Sevilla city questions (phase 3)
+    │   └── banks.js        # Question banks by key; a phase picks one with `quizBank: 'sevilla'`
     └── phases/
         ├── phase01_base.js # First playable test course utilizing all base mechanics & obstacles
-        └── phase02_philadelphia.js # Medium one-way street course: 'philadelphia' biome + traffic lights, Art Museum steps finale
+        ├── phase02_philadelphia.js # Medium one-way street course: 'philadelphia' biome + traffic lights, Art Museum steps finale
+        └── phase03_sevilla.js # Medium: stadium -> Av. Eduardo Dato -> top of Puente de San Bernardo, Giralda ahead
 ```
 
 ---
@@ -104,9 +109,13 @@ Landmark pieces (used by the Philadelphia finale):
 10. **`grand_stairs`**: Rideable flights of stone steps rising toward -Z (`width`, `flights`, `steps`, `tread`, `riser`, `landing`). An invisible ride surface runs through the step noses so the bike climbs smoothly.
 11. **`museum`**: Decorative neoclassical museum (columned portico, pediment, blue roof, wings around a court) on a stone hill. Main block acts as a wall.
 
+Sevilla pieces (`js/world/obstacles/sevilla.js`; street-spanning ones take the road width and add the biome's sidewalks):
+12. **`rolling_balls`** (hazard) red-and-white footballs rolling across the road. 13. **`fan_barriers`** (hazard) barriers closing in from both kerbs leaving one drifting gap. 14. **`wax`** / **`sand`** (`type: 'zone'`, an `effect` read by `PhaseManager.surfaceAt()` and `Biker.update()`): wax = loose grip, sliding, weak brakes; sand = speed cap + drag. 15. **`chairs`** (solid wall) folding-chair rows. 16. **`bollards`** (hazard while up) rising on `cycle: [down, rising, up, sinking]`. 17. **`carriage`** (hazard) horse and carriage crossing back and forth. 18. **`bridge`** rideable deck (`length`, `rise`, `flat`, `works`). Looks: `sweeper` `look: 'turnstile' | 'ride'`, `moving_platform` `look: 'swing'`.
+Semana Santa is decoration only, never an obstacle. Use generic club colours only (no real crests or logos).
+
 `platform` accepts `surface: 'plaza'` for stone paving with no road markings, sidewalks or rowhouses.
 
-A phase may set `finale: { celebration: true, message }`: crossing the finish enters the `CELEBRATING` state, the bike rolls to a stop, the rider (`Champion.js`) jumps with arms raised, the camera orbits and `AudioManager.victory(finale.music)` plays the phase's music file (preloaded on phase load; licensed files live in `assets/audio/`, are git-ignored and uploaded to the server by hand), falling back to the original synthesised `fanfare()` if the file is missing, before `LEVEL_COMPLETE`. Never copy or imitate copyrighted film music or characters for these scenes.
+A phase may set `finale: { celebration: true, message }`: crossing the finish enters the `CELEBRATING` state, the bike rolls to a stop, the rider (`Champion.js`) jumps with arms raised, the camera orbits and `AudioManager.victory(finale.music)` plays the phase's music file (preloaded on phase load; licensed files live in `assets/audio/`, are git-ignored and uploaded to the server by hand), falling back to the original synthesised `fanfare()` if the file is missing (`finale.fanfare: 'sevillana'` picks the original sevillana-style piece instead of the brass one), before `LEVEL_COMPLETE`. Never copy or imitate copyrighted film music or characters for these scenes.
 
 ### C. Phase Data Schema (`phases/phase01_base.js`)
 Levels must be declarative data structures so new phases can be authored rapidly:

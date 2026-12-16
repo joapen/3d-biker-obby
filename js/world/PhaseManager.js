@@ -3,6 +3,7 @@ import { applyBiome } from './BiomeFactory.js';
 import { createObstacle } from './ObstacleFactory.js';
 import { phase01 } from '../phases/phase01_base.js';
 import { phase02 } from '../phases/phase02_philadelphia.js';
+import { phase03 } from '../phases/phase03_sevilla.js';
 
 /**
  * PhaseManager
@@ -13,7 +14,7 @@ import { phase02 } from '../phases/phase02_philadelphia.js';
  * To add a phase: create js/phases/phaseNN_xxx.js exporting the data object
  * and append it to PHASES below.
  */
-export const PHASES = [phase01, phase02];
+export const PHASES = [phase01, phase02, phase03];
 
 export class PhaseManager {
   constructor(scene) {
@@ -26,6 +27,7 @@ export class PhaseManager {
     this.elapsed = 0;
     this.groundMeshes = [];
     this.solids = [];
+    this.zones = [];
     this.checkpointCount = 0;
     this.checkpoints = [];
     this.finishLine = null;
@@ -64,6 +66,7 @@ export class PhaseManager {
     }
     this.groundMeshes = this.obstacles.flatMap((o) => o.groundMeshes);
     this.solids = this.obstacles.filter((o) => o.type === 'solid');
+    this.zones = this.obstacles.filter((o) => o.type === 'zone');
     this.checkpoints = this.obstacles.filter((o) => o.type === 'checkpoint').sort((a, b) => a.order - b.order);
     this.checkpointCount = this.checkpoints.length;
     this.finishLine = this.obstacles.find((o) => o.type === 'finish') ?? null;
@@ -78,6 +81,7 @@ export class PhaseManager {
     this.obstacles = [];
     this.groundMeshes = [];
     this.solids = [];
+    this.zones = [];
     this.checkpoints = [];
     this.finishLine = null;
     if (this.root) this.scene.remove(this.root);
@@ -121,6 +125,19 @@ export class PhaseManager {
     return cp ? { kind: 'checkpoint', order: cp.order, distance } : { kind: 'finish', distance };
   }
 
+  /**
+   * Surface effect under a grounded rider (type 'zone' obstacles such as wax or
+   * sand), or null. Biker.update() reads it through the world it is given.
+   */
+  surfaceAt(position) {
+    for (const z of this.zones) {
+      const c = z.collider;
+      if (position.x >= c.min.x && position.x <= c.max.x && position.z >= c.min.z && position.z <= c.max.z
+          && position.y >= c.min.y && position.y <= c.max.y) return z.effect;
+    }
+    return null;
+  }
+
   update(dt) {
     this.elapsed += dt;
     for (const o of this.obstacles) o.update(dt, this.elapsed);
@@ -141,7 +158,7 @@ export class PhaseManager {
     }
 
     for (const o of this.obstacles) {
-      if (o.type === 'solid') continue;
+      if (o.type === 'solid' || o.type === 'zone') continue;
       const hit = o.hitTest ? o.hitTest(box) : o.collider.intersectsBox(box);
       if (!hit) continue;
       switch (o.type) {
