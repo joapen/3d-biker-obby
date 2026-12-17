@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import { InputManager } from './core/InputManager.js';
+import { TouchControls } from './core/TouchControls.js';
 import { GameState, STATES } from './core/GameState.js';
 import { CameraRig } from './core/CameraRig.js';
 import { AudioManager } from './core/AudioManager.js';
@@ -50,6 +51,12 @@ composer.addPass(new OutputPass());
 
 const input = new InputManager();
 const gameState = new GameState();
+// On-screen buttons on phones and tablets only; turning a phone upright pauses the ride.
+const touch = new TouchControls(input, {
+  onPortrait: () => {
+    if (gameState.is(STATES.PLAYING)) gameState.setState(STATES.PAUSED);
+  },
+});
 const hud = new Hud();
 const audio = new AudioManager();
 const voice = new Voice(); // spoken Spanish wipeout lines (browser speech)
@@ -181,6 +188,7 @@ function wipeout(cause) {
 
 function play() {
   audio.unlock();
+  if (touch.isPortrait) return; // the rotate screen is up; ride once the phone is sideways
   if (gameState.is(STATES.MENU) || gameState.is(STATES.LEVEL_COMPLETE) || gameState.is(STATES.GAME_OVER)) {
     if (!gameState.is(STATES.MENU)) resetRun();
   }
@@ -191,7 +199,10 @@ function play() {
 // UI wiring
 // ---------------------------------------------------------------------------
 
-gameState.on('change', ({ next }) => hud.showScreen(next));
+gameState.on('change', ({ next }) => {
+  hud.showScreen(next);
+  touch.setState(next);
+});
 gameState.on('checkpoint', () => {
   audio.checkpoint();
   hud.toast('Checkpoint!', 'cool');
@@ -326,7 +337,9 @@ function updatePlaying(dt) {
             quizWrong: gameState.quizWrong,
           };
           const result = scoreScreen.showResult(run);
-          progress.recordFinish({ ...run, score: result.score, distanceKm: runDistance / 1000 });
+          progress.recordFinish({
+            ...run, score: result.score, distanceKm: runDistance / 1000, controls: touch.enabled ? 'touch' : 'keyboard',
+          });
         }
         hud.showComplete({
           phase: phases.current,
@@ -388,10 +401,11 @@ function frame() {
 
 startPhase(0);
 hud.showScreen(gameState.state);
+touch.setState(gameState.state);
 hud.setWorldBests(PHASES, progress);
 progress.onChange(() => hud.setWorldBests(PHASES, progress));
 progress.load(); // async; never rejects, falls back to local progress
 frame();
 
 // Handy for debugging from the console.
-window.__game = { scene, champion, audio, voice, quiz, leaderboard, scoreScreen, progress, biker, phases, gameState, input, cameraRig, startPhase, respawn };
+window.__game = { scene, champion, audio, voice, quiz, leaderboard, scoreScreen, progress, touch, biker, phases, gameState, input, cameraRig, startPhase, respawn };

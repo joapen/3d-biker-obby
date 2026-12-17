@@ -402,3 +402,109 @@ kbd {
   .quiz-answers { grid-template-columns: 1fr; }
   .quiz-question { font-size: 21px; }
 }
+
+/* ---------- Touch controls (phones / tablets; body.touch set by TouchControls.js) ---------- */
+#touch-controls { display: none; }
+body.touch { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.touch .overlay, body.touch .quiz-overlay { touch-action: pan-y; }
+body.touch[data-state="PLAYING"] #touch-controls { display: block; }
+#touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  --tc-size: clamp(64px, 17vmin, 96px);
+  --tc-pad: max(16px, env(safe-area-inset-bottom));
+}
+.tc-btn {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  width: var(--tc-size);
+  height: var(--tc-size);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(14, 18, 36, 0.45);
+  color: rgba(255, 255, 255, 0.9);
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  backdrop-filter: blur(3px);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform 0.06s, background 0.1s;
+}
+.tc-btn.down { background: rgba(255, 204, 0, 0.45); border-color: var(--accent); transform: scale(0.94); }
+/* Left thumb: steering */
+.tc-left, .tc-right { font-size: 28px; bottom: var(--tc-pad); }
+.tc-left { left: max(16px, env(safe-area-inset-left)); }
+.tc-right { left: calc(max(16px, env(safe-area-inset-left)) + var(--tc-size) + 14px); }
+/* Right thumb: gas in the corner, brake beside it, jump above (slide a thumb from gas to jump) */
+.tc-gas { right: max(16px, env(safe-area-inset-right)); bottom: var(--tc-pad); border-color: rgba(61, 220, 132, 0.7); }
+.tc-brake { right: calc(max(16px, env(safe-area-inset-right)) + var(--tc-size) + 14px); bottom: var(--tc-pad); font-size: 12px; }
+.tc-jump {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(var(--tc-pad) + var(--tc-size) + 14px);
+  border-color: rgba(255, 204, 0, 0.7);
+}
+/* Small tap buttons, top centre (clear of the HUD chips in the corners) */
+.tc-small {
+  top: max(10px, env(safe-area-inset-top));
+  width: 46px;
+  height: 46px;
+  font-size: 18px;
+}
+.tc-pause { left: calc(50% - 52px); }
+.tc-respawn { left: calc(50% + 6px); font-size: 22px; }
+
+/* While riding on touch, the speedometer moves to the bottom centre (the corners are thumbs). */
+body.touch .speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; width: 96px; height: 96px; }
+body.touch .speedo-readout span { font-size: 26px; }
+/* Keyboard hints mean nothing on a phone. */
+body.touch .controls-hint,
+body.touch .controls-grid,
+body.touch .btn small,
+body.touch .quiz-hint,
+body.touch .quiz-answer kbd { display: none; }
+
+/* Short landscape phone screens: compact HUD so the track stays visible. */
+@media (max-height: 500px) {
+  body.touch .hud-chip { font-size: 12px; padding: 4px 9px; border-radius: 8px; }
+  body.touch .hud-top-left, body.touch .hud-top-right { top: 8px; gap: 4px; }
+  body.touch .hud-label { font-size: 9px; }
+  body.touch .panel { padding: 16px 20px; max-height: 94vh; overflow-y: auto; }
+  body.touch .panel h1 { font-size: 34px; margin-bottom: 4px; }
+  body.touch .panel h2 { font-size: 24px; }
+  body.touch .btn { padding: 9px 14px; font-size: 15px; margin-top: 6px; }
+  body.touch .quiz-overlay { padding-bottom: 10px; }
+  body.touch .quiz-answer { min-height: 44px; font-size: 15px; padding: 8px 12px; }
+  body.touch .quiz-question { font-size: 17px; margin: 2px 0 4px; }
+  body.touch .quiz-question-box { padding: 8px 14px; }
+  body.touch .quiz-feedback { font-size: 17px; min-height: 22px; }
+}
+
+/* Phone held upright: ask to rotate. */
+#rotate-screen { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  body.touch #rotate-screen {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    background: #0b0f1d;
+    font-size: 20px;
+  }
+  #rotate-screen .rotate-icon { font-size: 64px; animation: rotate-hint 1.8s ease-in-out infinite; }
+  #rotate-screen p { margin: 6px 0; }
+}
+@keyframes rotate-hint {
+  0%, 30% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(-90deg); }
+}

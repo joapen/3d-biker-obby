@@ -25,6 +25,10 @@ Then open the printed URL. three.js v0.170 loads from the jsDelivr CDN through t
 | `R` | Respawn at last checkpoint |
 | `Esc` / `P` | Pause |
 
+### Phones and tablets
+
+On touch devices (Android, iPhone, tablets) on-screen buttons appear while riding: ◀ ▶ steer under the left thumb, GAS, BRAKE and JUMP under the right thumb (slide from GAS to JUMP without lifting), and pause / respawn at the top. A tap skips the finish celebration. Held upright, a phone shows a "turn your phone sideways" screen and pauses the ride. Desktop is unchanged. Finished runs report `meta.controls: 'touch' | 'keyboard'` to WordPress so phone runs can be told apart on the board. Logic lives in `js/core/TouchControls.js`.
+
 ## Layout
 
 ```

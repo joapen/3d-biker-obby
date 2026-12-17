@@ -28,6 +28,7 @@ export class InputManager {
     this.held = new Set(); // physical key codes currently down
     this.pressedThisFrame = new Set(); // actions pressed since last endFrame()
     this.jumpBufferTimer = 0;
+    this.virtual = new Set(); // actions held by on-screen touch buttons (TouchControls)
 
     this.codeToAction = new Map();
     for (const [action, codes] of Object.entries(KEY_BINDINGS)) {
@@ -45,7 +46,10 @@ export class InputManager {
       this.held.add(e.code);
     };
     this._onKeyUp = (e) => this.held.delete(e.code);
-    this._onBlur = () => this.held.clear();
+    this._onBlur = () => {
+      this.held.clear();
+      this.virtual.clear();
+    };
 
     target.addEventListener('keydown', this._onKeyDown);
     target.addEventListener('keyup', this._onKeyUp);
@@ -56,7 +60,29 @@ export class InputManager {
   /** True while any key bound to the action is held. */
   isDown(action) {
     const codes = KEY_BINDINGS[action];
+    if (this.virtual.has(action)) return true;
     return codes ? codes.some((c) => this.held.has(c)) : false;
+  }
+
+  /**
+   * Hold an action from a non-keyboard source (on-screen touch buttons).
+   * Behaves like a key going down: fires the "just pressed" edge and buffers jumps.
+   */
+  press(action) {
+    if (this.virtual.has(action)) return;
+    this.virtual.add(action);
+    this.pressedThisFrame.add(action);
+    if (action === 'jump') this.jumpBufferTimer = JUMP_BUFFER_TIME;
+  }
+
+  /** Release an action held with press(). */
+  release(action) {
+    this.virtual.delete(action);
+  }
+
+  /** Release every action held with press(). */
+  releaseAll() {
+    this.virtual.clear();
   }
 
   /** True only on the frame the action was first pressed. */
