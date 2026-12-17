@@ -27,7 +27,8 @@ Keep the codebase strictly modular so future prompts can add new phases and biom
 └── js/
     ├── main.js             # Entry point, Three.js WebGLRenderer setup, main requestAnimationFrame loop
     ├── core/
-    │   ├── InputManager.js # Keyboard (WASD / Arrows / Space / R) & state buffering (coyote time, jump buffer)
+    │   ├── InputManager.js # Keyboard (WASD / Arrows / Space / R) & state buffering (coyote time, jump buffer); press()/release() for touch
+    │   ├── TouchControls.js # On-screen steer/gas/brake/jump/pause/respawn buttons on touch devices only, rotate-your-phone screen
     │   ├── CameraRig.js    # Smooth third-person spring-arm camera with dynamic FOV based on speed
     │   ├── GameState.js    # State machine (MENU, PLAYING, PAUSED, QUIZ, LEVEL_COMPLETE, GAME_OVER), checkpoints
     │   ├── QuizManager.js  # Checkpoint quiz overlay: 3 shuffled answers above the question, no repeats per run
